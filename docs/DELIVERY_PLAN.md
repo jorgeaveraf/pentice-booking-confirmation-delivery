@@ -14,14 +14,14 @@ El correo añade: ventana de48horas desde su recepción; máximo4horas de trabaj
 | --- | --- | --- |
 | Crear reserva y código único de cinco caracteres | FastAPI, validación, protección de colisiones y repetición segura por reservationId | P0 |
 | Persistencia sin base de datos | Archivo atómico para reserva, índice y outbox; interfaz asíncrona y volumen Docker | P0 |
-| Entrega separada y ACK | Receptor HTTP simulado en otro servicio local; ACK correlacionado con una entrega estable | P0 |
+| Entrega separada y ACK | Receptor simulado dentro del monolito, con protocolo de entrega/ACK separado; ACK correlacionado con una entrega estable | P0 |
 | Reintentos cuando no hay ACK | Despachador que recupera pendientes al reiniciar; espera creciente con tope de demora, sin máximo de intentos | P0 |
 | Sin confirmaciones duplicadas para el huésped | Inbox y deduplicación persistidos juntos en el receptor; ACK repetible sin una segunda entrada visible | P0 |
 | Consultar por código | GET del booking con404 claro; la respuesta de creación nunca contiene el código | P0 |
-| Poder ejecutar y comprender | Dockerfile propio, Compose, documentación interactiva automática y README con los cinco apartados pedidos | P0 |
+| Poder ejecutar y comprender | Dockerfile propio, Compose con un servicio, documentación interactiva automática y README con los cinco apartados pedidos | P0 |
 | Calidad adicional | Pruebas automáticas de desconexión, ACK perdido, reinicio, concurrencia, colisiones y fallos de escritura | P1 |
 | Demostración clara | Un comando reproduce los fallos y comprueba resultados; estado de entrega e intentos visible | P1 |
-| UI opcional | Panel pequeño servido por FastAPI: crear reserva, simular offline/ACK perdido y ver inbox/estado | P2: sólo con núcleo y pruebas verdes |
+| UI opcional | Panel pequeño embebido en el mismo backend FastAPI: crear reserva, simular offline/ACK perdido y ver inbox/estado | P2: sólo con núcleo y pruebas verdes |
 
 Los extras importantes son la evidencia de comportamiento y la facilidad de evaluación. No añadir infraestructura sin cerrar una exigencia real.
 
@@ -29,10 +29,10 @@ Los extras importantes son la evidencia de comportamiento y la facilidad de eval
 
 - Python3.12, FastAPI, Pydantic2 y Uvicorn.
 - asyncio para el despachador y las exclusiones mutuas; operaciones de archivo bloqueantes enviadas a asyncio.to_thread, con interfaz async.
-- HTTPX para el transporte local al receptor simulado.
-- pytest y pytest-asyncio para pruebas de lógica; HTTPX para integración; una prueba real con servicios Docker para el protocolo.
+- HTTPX para el protocolo HTTP local del receptor simulado, implementado como módulo del monolito.
+- pytest y pytest-asyncio para pruebas de lógica; HTTPX para integración; una prueba real del monolito en Docker para el protocolo.
 - uv para entorno y dependencias bloqueadas; Dockerfile y Docker Compose para ejecución reproducible.
-- HTML/CSS/JavaScript sencillo si alcanza el presupuesto para el panel. Sin React/Next ni un proyecto frontend separado.
+- HTML/CSS/JavaScript sencillo servido por la misma aplicación FastAPI. Un repositorio, una imagen, un contenedor y un origen para API y panel; sin proyecto, servidor o build frontend separado. El panel va después del núcleo funcional y sus pruebas, dentro del límite total.
 - Sin Redis, SQLite, PostgreSQL, Celery o RabbitMQ. Redis añadiría otro almacén y una dependencia que no hace falta; queda fuera por la restricción del reto.
 
 Las versiones finales y comandos exactos se fijarán y verificarán durante la implementación. No se afirma que el entorno ya ejecute el proyecto.

@@ -9,3 +9,5 @@
 - Preserve pending outbox state across restarts. Retry indefinitely until valid ACK, with a bounded maximum delay, not a bounded number of attempts.
 - Do not include the employer PDF/email, personal CV, private context, real contacts, keys or runtime data in a future public repository.
 - Report implemented, tested and proposed behavior separately. A Dockerfile or test plan is not proof of a successful container E2E.
+
+- User-approved topology: a monolith. Embed the lightweight HTML/CSS/JS frontend in the FastAPI repository, application, image and default Compose service. No independent frontend server/container. The simulated guest is a module/demo router with its own persisted inbox; distinguish fault simulation from real external device testing. Native asynchronous queue state is reconstructed from the persisted outbox.

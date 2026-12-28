@@ -6,7 +6,7 @@ The goal is a booking API with unique five-character confirmation codes and dura
 
 ## HOW TO RUN
 
-Pending implementation and verification. The proposed entry point is Docker Compose for the API and simulated guest, with a test command and a reproducible failure scenario. Commands will be added only after they have actually passed.
+Pending implementation and verification. The proposed entry point is Docker Compose for one monolith serving the API, lightweight embedded UI and simulated guest, with a test command and a reproducible failure scenario. Commands will be added only after they have actually passed.
 
 ## ASSUMPTIONS
 
@@ -20,7 +20,7 @@ Pending implementation and verification. The proposed entry point is Docker Comp
 
 ## NOT BUILT
 
-At this planning stage, no API, worker, guest simulator, UI or container runtime has been implemented. Planned exclusions: databases including Redis/SQLite, real messaging providers, multi-instance deployment, OAuth, Kubernetes and cloud deployment. A custom demo panel is optional after the core acceptance suite passes.
+At this planning stage, no API, worker, guest simulator, UI or container runtime has been implemented. Planned exclusions: databases including Redis/SQLite, real messaging providers, multi-instance deployment, OAuth, Kubernetes and cloud deployment. The planned lightweight demo panel is embedded in this same FastAPI monolith and is implemented after the core acceptance suite passes; it never becomes a separate frontend project.
 
 ## AI LOG
 

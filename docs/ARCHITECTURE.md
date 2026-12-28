@@ -4,12 +4,15 @@ Status: design only, not an implemented or verified service.
 
 ## Components
 
-Two small local Compose services use the same codebase/image:
+One deployable monolith uses one FastAPI application, one image and one default Compose service:
 
-1. **Booking API** receives bookings and runs one durable-outbox dispatcher.
-2. **Simulated guest** accepts delivery attempts, stores its visible inbox and deduplication state, and acknowledges delivery. Demo controls simulate offline behavior and lost acknowledgements.
+1. **Booking API** receives bookings and runs a file-backed pending-delivery dispatcher using a native Python asynchronous queue.
+2. **Embedded frontend** is plain HTML/CSS/JavaScript served by FastAPI from app/static (planned), on the same origin. No separate frontend server, build pipeline or container.
+3. **Simulated guest** is a module and explicitly scoped demo router in this same project. It has a separate persisted inbox/deduplication state and simulates offline behavior and lost acknowledgements. Its logical delivery/ACK boundary is exercised through HTTP or an injected test transport; it is not a production microservice.
 
-The transport destination is a fixed local Compose service, not a callback URL supplied with a booking. No real email, push, webhook provider or customer contact is used.
+The queue coordinates immediate work; it is not the durable source of truth. On startup the dispatcher reconstructs pending work from the file store. No Redis, Celery or external broker.
+
+The transport destination is a fixed local simulator route, not a callback URL supplied with a booking. No real email, push, webhook provider or customer contact is used.
 
 ```mermaid
 sequenceDiagram
@@ -35,7 +38,7 @@ The exact wire-level ACK endpoint/protocol will be fixed in the implementation c
 
 ## Atomicity without a database
 
-The API owns a single JSON snapshot containing bookings, code index and outbox. A write holds an asynchronous lock, writes a temporary file, and atomically replaces the previous snapshot. Blocking disk work is delegated to a thread, not executed on the event loop. Crash durability details, including fsync, must be implemented and tested before claiming recovery guarantees.
+The monolith owns a single booking JSON snapshot containing bookings, code index and outbox. A write holds an asynchronous lock, writes a temporary file, and atomically replaces the previous snapshot. Blocking disk work is delegated to a thread, not executed on the event loop. Crash durability details, including fsync, must be implemented and tested before claiming recovery guarantees.
 
 A separate guest snapshot owns the inbox and processed delivery IDs. The observable one-time effect is the persisted inbox item itself. It is committed with the deduplication record, before ACK. Do not model a separate irreversible external notification and claim it is atomic with a file write.
 
@@ -48,7 +51,7 @@ Use one owning API process/Uvicorn worker. This design does not support multiple
 - Each booking has one stable delivery ID. Every transport retry carries that ID and the same confirmation.
 - A persisted pending entry remains pending until valid ACK. Never consider an HTTP attempt alone proof of acknowledgement unless the selected protocol explicitly validates the guest's durable receipt.
 - Use increasing retry intervals with a capped maximum delay. Do not impose a retry-count limit or TTL that would violate indefinite retry until ACK.
-- On sender startup, recover pending entries. Receiver restarts preserve inbox/deduplication, allowing duplicate attempts to be acknowledged without another visible item.
+- On sender startup, recover pending entries. Reloading the simulated receiver preserves its separate inbox/deduplication state, allowing duplicate attempts to be acknowledged without another visible item.
 
 ## What exactly-once means here
 
@@ -67,3 +70,7 @@ Health/status and demo controls are scoped extras. The optional panel calls thes
 - FastAPI container deployment: https://fastapi.tiangolo.com/deployment/docker/
 - Python asynchronous thread offloading: https://docs.python.org/3.12/library/asyncio-task.html#asyncio.to_thread
 - Redis describes itself as an in-memory store/database/message broker: https://redis.io/docs/latest/get-started/
+
+## User-approved packaging
+
+The lightweight UI belongs inside the backend repository and deployment: a single monolith. A separately running guest process is not required for the default product. Tests must distinguish a simulated offline device/router and transport fault injection from an independently powered physical device; do not claim a real external device was tested.
