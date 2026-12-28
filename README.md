@@ -51,6 +51,12 @@ Stop with `docker compose down`. This preserves the volume. **`docker compose do
 | `PATCH /demo/guest` | Synthetic controls: `online` and `dropNextAck` booleans. |
 | `POST /internal/guest/deliver` | Fixed loopback HTTP delivery protocol; a correlated ACK is returned only after the guest snapshot is committed. |
 
+### Measured load limits
+
+A separate run completed **200,000 mixed HTTP requests with 32 concurrent clients and zero unexpected errors**. That workload uses one booking and idempotent replays, not 200,000 new inserts. A seeded backlog of **200,000 records** recovered without missing queue identities, but sampled delivery transitions took **5.63–7.05 seconds each**, with about **586 MiB peak process RSS** under the test profile. Whole-snapshot persistence is the bottleneck; high-volume delivery processing is **not approved** by this result.
+
+[Measured results, methodology and limits](docs/LOAD_TESTS.md). Run `./scripts/load_check.sh` for the isolated, resource-capped load characterization. It is intentionally separate from functional checks and can take several minutes.
+
 ## ASSUMPTIONS
 
 - **Identity:** `reservationId` is the stable business key. An identical normalized contact returns the existing delivery. A conflicting contact returns 409. Contacts are trimmed and lowercased; reservation IDs are case sensitive.

@@ -29,3 +29,11 @@ Measured elapsed implementation interval: **15 minutes 24 seconds**, including b
 The30-minute preparation reserve was a planning allowance, not an invented measurement. With that conservative allowance, this implementation interval remains well inside the four-hour work budget; earlier unmeasured review is explicitly not asserted to be zero. Parallel AI assistance is disclosed in the local AI log, not presented as unaided hand-written work.
 
 Result: runnable/verified local application; public repository creation, branch promotion and inclusion of the reviewed AI log are pending authorization/review, not included as completed work.
+
+## User-requested load characterization
+
+| First measured observation | End/checkpoint | Activity | Result |
+| --- | --- | --- | --- |
+| 2026-12-28T22:53:37+00:00 | 2026-12-28T23:03:43.417615+00:00 | Isolated Docker HTTP and queue stress harnesses, resource caps,200,000-request run,200,000-record backlog and512MiB diagnostic, analysis and documentation | HTTP workload completed; confirmed whole-snapshot processing bottleneck; no scalability certification |
+
+Measured extension elapsed: **10minutes 6seconds**, conservatively including execution waits. This is additional to the previous measured implementation interval; it does not reconstruct earlier uninstrumented preparation. Runtime code was unchanged by this extension. All load containers/volumes were removed; the normal localhost demo remains healthy.

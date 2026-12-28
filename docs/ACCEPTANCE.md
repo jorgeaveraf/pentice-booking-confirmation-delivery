@@ -50,3 +50,9 @@ The receiver's visible inbox is the deduplicated effect. Retries are deliberatel
 - [ ] External submission/public remote, branch promotion and publication authorized and performed. None performed in this implementation turn.
 
 TIMELOG.md records the measured interval and unmeasured preparation separately; test results do not establish an exact duration for earlier untimed review.
+
+## Additional load characterization
+
+- 200,000 mixed HTTP requests completed with 32 concurrent clients, zero unexpected statuses/timeouts and no server restarts. This is small-inventory request handling, not 200,000 new inserts.
+- A 200,000-record persisted backlog recovered all queue identities, but sampled transitions took 5.63–7.05 seconds each. Processing at that volume is a confirmed performance limitation, not an accepted scalability target.
+- See [LOAD_TESTS.md](LOAD_TESTS.md) and aggregate [load-results.json](load-results.json). Functional correctness and volume suitability are separate conclusions.
