@@ -1,0 +1,11 @@
+# Pentice challenge boundaries
+
+- This project is independent from Presence, Brunova production and all HP workers. Do not contact other chats. No remote is currently authorized.
+- Follow main → dev → feature branches. Work on feature/booking-confirmation-delivery. Merge feature to dev only after the agreed scope is implemented and checked; main is the release-ready baseline. No automatic merges or publication.
+- Maximum four hours of total challenge work, including planning, debugging, tests, documentation and AI-assisted work. Read TIMELOG.md before continuing. Record actual active work honestly; never report an estimate as measured time. Stop or reduce scope before exhausting the cap.
+- No database, including Redis or SQLite. Use file-backed persistence with an asynchronous storage interface; use a single owning API process.
+- Never send confirmations to a real email/push/webhook service. The transport destination is a fixed local simulated guest, never a user-supplied callback URL.
+- At-least-once transport plus durable receiver deduplication gives one observable inbox item in this simulated protocol. Do not claim exactly-once network delivery or exactly-once arbitrary external side effects.
+- Preserve pending outbox state across restarts. Retry indefinitely until valid ACK, with a bounded maximum delay, not a bounded number of attempts.
+- Do not include the employer PDF/email, personal CV, private context, real contacts, keys or runtime data in a future public repository.
+- Report implemented, tested and proposed behavior separately. A Dockerfile or test plan is not proof of a successful container E2E.
