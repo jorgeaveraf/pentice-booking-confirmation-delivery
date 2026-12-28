@@ -8,15 +8,13 @@ from app.domain import (
     Ack,
     BookingInput,
     Bookings,
-    BookingState,
     Conflict,
     Envelope,
     Guest,
-    GuestState,
     LostAck,
     retry_delay,
 )
-from app.storage import JsonStore
+from tests.legacy_snapshot import JsonStore
 
 
 def test_retry_backoff_caps_delay_not_attempts():
@@ -37,17 +35,15 @@ def test_contact_normalization():
 
 
 async def test_collision_regenerates_without_overwrite(tmp_path, monkeypatch):
-    store = JsonStore(
-        tmp_path / "b.json", {"bookings": {}}, lambda s: BookingState.model_validate(s).model_dump()
-    )
-    await store.open()
+    repo = Bookings(tmp_path / "b.jsonl")
+    await repo.open()
     values = iter(["AAAAA", "AAAAA", "BBBBB"])
     monkeypatch.setattr(domain, "code_candidate", lambda: next(values))
-    repo = Bookings(store)
     first, _ = await repo.create(BookingInput(reservationId="R1", guest="a@example.test"))
     second, _ = await repo.create(BookingInput(reservationId="R2", guest="a@example.test"))
     assert (first["confirmationCode"], second["confirmationCode"]) == ("AAAAA", "BBBBB")
-    assert len((await store.read())["bookings"]) == 2
+    assert len(repo.records) == 2
+    await repo.store.close()
 
 
 async def test_ack_idempotent_and_mismatch_rejected(api):
@@ -69,23 +65,23 @@ async def test_ack_idempotent_and_mismatch_rejected(api):
 
 
 async def test_guest_persists_before_losing_ack_and_reloads(tmp_path):
-    def validate(s):
-        return GuestState.model_validate(s).model_dump()
-
-    store = JsonStore(tmp_path / "g.json", {"inbox": {}, "dropNextAck": True}, validate)
-    await store.open()
+    guest = Guest(tmp_path / "g.jsonl")
+    await guest.open()
+    await guest.set_control({"dropNextAck": True})
     envelope = Envelope(
         deliveryId="D1", reservationId="R1", guest="a@example.test", confirmationCode="AB123"
     )
     with pytest.raises(LostAck):
-        await Guest(store).receive(envelope)
-    recovered = JsonStore(tmp_path / "g.json", {"inbox": {}}, validate)
+        await guest.receive(envelope)
+    await guest.store.close()
+    recovered = Guest(tmp_path / "g.jsonl")
     await recovered.open()
-    ack = await Guest(recovered).receive(envelope)
+    ack = await recovered.receive(envelope)
     assert ack.acknowledged
-    assert len((await recovered.read())["inbox"]) == 1
+    assert len(recovered.inbox) == 1
     with pytest.raises(Conflict):
-        await Guest(recovered).receive(envelope.model_copy(update={"confirmationCode": "ZZ999"}))
+        await recovered.receive(envelope.model_copy(update={"confirmationCode": "ZZ999"}))
+    await recovered.store.close()
 
 
 async def test_write_failure_leaves_previous_snapshot(tmp_path, monkeypatch):
@@ -96,7 +92,7 @@ async def test_write_failure_leaves_previous_snapshot(tmp_path, monkeypatch):
     def fail(*args):
         raise OSError("injected pre-replace failure")
 
-    monkeypatch.setattr("app.storage.os.replace", fail)
+    monkeypatch.setattr("tests.legacy_snapshot.os.replace", fail)
     with pytest.raises(OSError):
         await store.change(lambda s: s.update(value=2))
     assert store.path.read_bytes() == before

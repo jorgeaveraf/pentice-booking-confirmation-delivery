@@ -1,88 +1,100 @@
 # Booking Confirmation Delivery
 
-A small reliability lab: accept a booking, persist a unique confirmation, and deliver it to a simulated guest — even when the guest is offline or an acknowledgement is lost.
+A booking API that saves the confirmation before delivery, retries when the guest is offline, and keeps one visible guest copy when the reply is lost.
 
-**One FastAPI monolith. Native asynchronous queue. Durable JSON snapshots. No database or external messaging service.**
+**Python 3.12 · FastAPI · one Docker service · no database · no real messages sent**
+
+## Verified at 200,000 distinct bookings
+
+| Created through HTTP | Durable guest copies | Sender ACKs | Duplicate identities | Transport errors |
+| ---: | ---: | ---: | ---: | ---: |
+| **200,000** | **200,000** | **200,000** | **0** | **0** |
+
+**631.2 seconds end-to-end**, including recipient verification, on a **1-CPU / 1-GiB server profile** with 64 concurrent clients. The run accepted every new booking with HTTP 201 and needed no replay or reconciliation. After a forced process stop, an independent scan again verified all 200,000 persisted identities and their lookups. **47 tests** and real Chromium desktop/mobile workflows also pass.
+
+![Measured cost of a delivery attempt with a 200,000-record backlog](docs/benchmark.svg)
+
+The chart compares a sampled state transition: **6,512 ms → 9.12 ms**. It does **not** imply the same multiplier in total HTTP throughput. Workload definitions, resource caps, the earlier driver failures and aggregate evidence are in [SCALING.md](docs/SCALING.md) and [optimized-results.json](docs/optimized-results.json).
+
 
 ## HOW TO RUN
 
-Prerequisite: Docker with Compose, running. From the repository root:
+Prerequisite: Docker with Compose, running. From this repository:
 
 ```sh
 docker compose up --build -d --wait
 ```
 
-Open **http://localhost:8000** for the demo or **http://localhost:8000/docs** for the interactive API. That is the entire setup: no Python installation, environment file, migrations, credentials or separate frontend build. The first build downloads dependencies; later starts reuse the image. A named volume preserves confirmations across restarts.
+Open **[localhost:8000](http://localhost:8000)**. The API, guest simulator and frontend are ready together. No Python installation, environment file, credentials, migration command or frontend build is needed. The first build downloads dependencies. A named volume preserves state.
 
-If port 8000 is occupied: `PORT=8080 docker compose up --build -d --wait`, then open localhost:8080. This optional override does not change the internal simulated delivery route.
+If the port is occupied: `PORT=8080 docker compose up --build -d --wait`.
 
-### A useful two-minute demo
+![The booking desk: a reservation beside the guest's saved confirmation](docs/demo-desktop.png)
 
-1. Turn **Guest is online** off and create the prefilled synthetic booking.
-2. Watch attempts increase while the sender remains pending and the guest inbox stays empty.
-3. Arm **Lose next ACK**, then bring the guest online.
-4. The guest persists one inbox entry. The first acknowledgement is lost, so the sender retries the same delivery and eventually shows **ACKED**, without another inbox item.
-5. Click the received code to look up the booking (or enter it in the lookup form). Reposting the same reservation is safe; changing its guest produces a conflict.
+### Try the case that matters
 
-The default retry schedule is 1, 2, 4, 8, 16, then 30 seconds between attempts. There is no maximum attempt count. The simulator represents one logical guest device and its inbox; guest addresses are synthetic labels, never delivery destinations.
+Click **Show me the tricky case**. A prefilled synthetic reservation is created with the guest offline and one guest reply set to go missing. Then click **Bring guest online**.
 
-### Verification
+The guest's confirmation appears while the sender is still waiting for a reply. A retry obtains that reply without adding another guest copy. Click the received code to resolve the booking. Sender attempts and delivery identities are available under **How this booking moved**; they do not compete with the next useful action.
 
-Run the complete check suite using only Docker and a POSIX shell:
+### Verification commands
 
-```sh
-./scripts/check.sh
+| Command | What it actually checks |
+| --- | --- |
+| `./scripts/check.sh` | Unit/integration tests, restart recovery, lost reply, and a real Chromium walkthrough in desktop/mobile sizes. |
+| `./scripts/load_check.sh` | Isolated seeded-backlog probe and mixed HTTP workload. The probe samples durable transitions; removing queue entries is not bulk delivery. |
+| `./scripts/scale_check.sh` | Creates 200,000 **distinct** bookings over HTTP, waits for their durable guest copies and ACKs, scans identities for duplicates, then force-stops/restarts the server and verifies persisted results again. |
+
+Load checks are optional and can take several minutes. They use separate Compose projects, resource limits and volumes, then clean those test environments; the ordinary demo is preserved. `SCALE_COUNT=1000 ./scripts/scale_check.sh` is a smaller smoke run, not evidence of the 200,000-record target. Details and measured hardware limits live in [SCALING.md](docs/SCALING.md).
+
+**API:** `POST /bookings` with `{"reservationId":"R123","guest":"guest@example.test"}`; `GET /{code}` resolves the received code. Creation returns 201, identical replay 200, and conflicting reuse 409. The code is absent from creation responses and headers. Interactive contract: **[localhost:8000/docs](http://localhost:8000/docs)**.
+
+Stop with `docker compose down`. Volumes remain. **`docker compose down --volumes` deletes the demo's persisted state** and is never a normal startup step.
+
+For optional Python development: `uv sync --frozen`, `uv run pytest -q`, `uv run uvicorn app.main:app --port 8000`. Docker remains the primary supported path; native Windows Python is unsupported because the ownership guard uses POSIX locks. Linux containers support the Docker path.
+
+## Why the store changed
+
+The first implementation was correct on small inventories. Its full-file snapshots made one transition cost seconds at 200,000 records. The replacement writes only changed records, keeps identity/code indexes in memory, and groups concurrent writes under a shared filesystem sync. Each caller still waits for its own committed group.
+
+```mermaid
+flowchart LR
+    A[POST booking] --> B[Stable identity + unique code]
+    B --> C[Sender journal: append and fsync]
+    C --> D[Native async priority queue]
+    D --> E[Local HTTP guest simulator]
+    E --> F[Guest journal: save once and fsync]
+    F --> G[Correlated acknowledgement]
+    G --> H[Sender journal: mark acknowledged]
+    E -. offline or reply lost .-> D
 ```
 
-It builds separate test images, runs unit/integration tests, restarts the actual API container with pending work, loses an ACK, restarts again, and drives Chromium through the rendered UI. It checks desktop/mobile overflow, core text contrast and JavaScript errors, and saves screenshots in `artifacts/`. Its unique Compose project and volume are removed afterward; normal demo data is preserved. The check port defaults to 18080; override with `CHECK_PORT=18081` if needed. Browser images are downloaded only for checks, never for the normal application.
-
-For local Python development, optionally install Python 3.12 and uv, then run `uv sync --frozen`, `uv run pytest -q` and `uv run uvicorn app.main:app --port 8000`. Docker remains the primary supported path. Native Windows Python is not supported because the file ownership guard uses POSIX locking; Docker on Windows uses Linux containers.
-
-Stop with `docker compose down`. This preserves the volume. **`docker compose down --volumes` permanently removes this demo's bookings and inbox**; it is never required for normal startup.
-
-### API contract
-
-| Endpoint | Behavior |
-| --- | --- |
-| `POST /bookings` | `{ "reservationId": "R123", "guest": "guest@example.test" }`; returns 201 for new or 200 for identical replay, with reservation/delivery identity and status. **No confirmation code in response or headers.** |
-| `GET /{code}` | Booking details for a five-character code; 404 if unknown. Lookup also accepts lowercase input. |
-| `GET /health` | Readiness of the running dispatcher and in-memory storage health. |
-| `GET /demo/state` | Observable sender status and the simulated guest's persisted inbox. Codes appear in the guest inbox, not sender records. |
-| `PATCH /demo/guest` | Synthetic controls: `online` and `dropNextAck` booleans. |
-| `POST /internal/guest/deliver` | Fixed loopback HTTP delivery protocol; a correlated ACK is returned only after the guest snapshot is committed. |
-
-### Measured load limits
-
-A separate run completed **200,000 mixed HTTP requests with 32 concurrent clients and zero unexpected errors**. That workload uses one booking and idempotent replays, not 200,000 new inserts. A seeded backlog of **200,000 records** recovered without missing queue identities, but sampled delivery transitions took **5.63–7.05 seconds each**, with about **586 MiB peak process RSS** under the test profile. Whole-snapshot persistence is the bottleneck; high-volume delivery processing is **not approved** by this result.
-
-[Measured results, methodology and limits](docs/LOAD_TESTS.md). Run `./scripts/load_check.sh` for the isolated, resource-capped load characterization. It is intentionally separate from functional checks and can take several minutes.
+The API and guest are modules of **one monolith**, not separate production services. Delivery workers are bounded coroutines inside the one owning process. UI summaries are paginated and use counters; opening the page does not copy 200,000 records into the browser.
 
 ## ASSUMPTIONS
 
-- **Identity:** `reservationId` is the stable business key. An identical normalized contact returns the existing delivery. A conflicting contact returns 409. Contacts are trimmed and lowercased; reservation IDs are case sensitive.
-- **Out-of-band:** creation persists the booking plus pending delivery before returning. A worker makes a separate HTTP request to the local simulated receiver. It never sends real email, push or customer data.
-- **Acknowledgement:** a successful HTTP response contains the matching delivery ID, reservation ID and positive acknowledgement, after the guest has persisted its inbox. Offline and lost-ACK simulation return a failure; malformed or mismatched ACKs remain pending.
-- **Observable idempotency:** packets can arrive repeatedly. The durable guest inbox, keyed by the stable delivery ID, produces one visible confirmation. This is not a claim of exactly-once network reception or atomicity with an arbitrary external side effect.
-- **Persistence:** bookings/outbox share one snapshot; the guest inbox/dedup record share another. Each file is validated, written to a temporary file, fsynced, atomically replaced and its directory fsynced. Blocking filesystem work runs off the event loop. No database, Redis or external queue.
-- **Ownership:** one owning process/Uvicorn worker, enforced by a data-directory lock. No horizontal scaling. Codes and delivery identities remain unique within the retained inventory; a random-code collision regenerates the candidate under the write lock.
-- **Recovery:** pending deliveries rebuild the native priority queue on startup. Receiver deduplication survives restart. A corrupt/incomplete snapshot pair fails startup; a failed or uncertain write fails storage closed until recovery/restart, rather than risking stale identities. Retain/restore both snapshots together. There is no automatic backup repair tool.
-- **Eventual availability:** delivery requires the server/guest to become available, storage to remain intact, and an ACK eventually to reach the sender. Permanently offline devices cannot be forced to receive.
-- **Demo exposure:** bound to localhost by Compose. Demo controls and lookup intentionally have no production authentication; use synthetic data only and do not expose this service publicly.
+- **Reservation identity:** `reservationId` is the business key. A repeated normalized contact returns the existing delivery; different contact data returns 409. Contacts are trimmed/lowercased, reservation IDs are case-sensitive.
+- **Code:** five uppercase letters/digits, collision-checked against the retained inventory and codes reserved by concurrent requests. It is a lookup value, not the idempotency key.
+- **Out-of-band:** a separate worker HTTP request delivers to a fixed local simulator. Guest addresses are labels, never callback URLs or email destinations.
+- **Durability boundary:** an append is acknowledged/applied only after its group's flush/fsync. Sender and receiver have separate checksummed, sequenced JSONL journals. A valid guest reply follows its durable inbox commit; the sender then persists its ACK state.
+- **One visible effect:** packets can repeat. The stable delivery ID deduplicates the receiver inbox. No exactly-once packet reception or arbitrary external side-effect guarantee is claimed.
+- **Recovery:** streaming replay restores indexes and pending work. Only an unterminated final journal tail can be discarded as uncommitted; invalid complete entries fail closed. Write/apply failures poison the store instead of serving stale state. First-version snapshot files migrate automatically, preserving IDs/codes and the original files.
+- **Ownership:** one Uvicorn process owns the data directory, enforced by a lock. Several asynchronous delivery workers do not mean several file-owning processes. No horizontal scaling guarantee.
+- **Eventual availability:** the server, storage and guest must eventually work and a reply must eventually arrive. Retry intervals grow from 1 second to a capped 30 seconds; the number of attempts is not capped.
+- **Scope:** synthetic local data only. Compose binds the service to localhost. Demo controls, confirmation lookup and summary endpoints intentionally have no production authentication.
 
 ## NOT BUILT
 
-Real messaging providers, independent physical-device testing, authentication, encryption at rest, rate limiting, multi-tenant guest accounts, distributed ownership, a database, horizontal scaling, production telemetry and cloud deployment. Retrying scans and snapshot writes favor clarity over large-inventory performance. No claim of power-cut testing or exhaustive crash-point fault coverage: tested recovery uses actual container restarts, file faults and receiver deduplication.
+Real messaging providers, independent physical-device testing, authentication, encryption at rest, multi-tenant guest accounts, distributed ownership, horizontal scaling, journal compaction/checkpoints, automatic backups, retention policy, cloud deployment and production telemetry. Journals grow with history; compaction is a deliberate follow-up, not a hidden background service.
 
-The frontend is intentionally plain HTML/CSS/JavaScript served by FastAPI. It reuses familiar interaction principles — hierarchy, spacing, accessible controls and visible state — with original code and neutral challenge branding. It has no runtime dependency on another product or CES.
+Tests cover process termination/restart, cancellation and injected filesystem/transport faults. They are not a certification of arbitrary hardware power-cut behavior, unlimited sustained load, every CPU architecture or production readiness. Read [acceptance evidence](docs/ACCEPTANCE.md) for exact boundaries.
 
 ## AI LOG
 
-AI assisted with contract/design, backend and test implementation, and an independently reviewed frontend work package. The engineering focus was stable identities, the ACK-loss window, durable recovery, and executable evidence rather than extra infrastructure.
-
-The detailed `AI_LOG.md` is deliberately **local and ignored pending Jorge's review**. Its new entries will be committed only after approval. An earlier preparation version exists in local Git history; stopping tracking does not erase earlier commits. Before external submission, finish that review and include the approved record. No remote is configured and nothing has been published.
+The detailed `AI_LOG.md` remains **local and ignored pending Jorge's review**. An earlier preparation version remains in local history; no history was rewritten. Include the approved log before external submission. CES, Jorge's existing continuity framework, is embedded as development knowledge and is not required to run the app.
 
 ## TIME SPENT
 
-See [TIMELOG.md](TIMELOG.md) for measured intervals, unmeasured earlier preparation and the four-hour maximum. AI-assisted work, tests, debugging and documentation count. Build/download waits within the recorded implementation interval are included conservatively; this is not a claim that the implementation was written unaided.
+[TIMELOG.md](TIMELOG.md) records measured intervals separately from earlier untimed preparation. Planning, AI assistance, debugging, verification and documentation all count toward the four-hour cap. No remote, public publication or branch promotion has been performed.
 
-[Architecture and tradeoffs](docs/ARCHITECTURE.md) · [Acceptance and evidence](docs/ACCEPTANCE.md) · [Delivery scope](docs/DELIVERY_PLAN.md)
+[Architecture](docs/ARCHITECTURE.md) · [Acceptance](docs/ACCEPTANCE.md) · [Load methodology](docs/SCALING.md) · [Delivery scope](docs/DELIVERY_PLAN.md)

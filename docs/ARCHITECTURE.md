@@ -1,76 +1,43 @@
 # Architecture and guarantees
 
-Status: implemented. Unit/integration, real-container restart and Chromium UI checks passed; evidence and limits are recorded in docs/ACCEPTANCE.md.
+One FastAPI application serves the API, a lightweight static booking desk and a synthetic guest. One Uvicorn process owns the data directory; delivery coroutines are bounded within that process. No database, external broker or real messaging provider is used.
 
-## Components
+## Write only what changed
 
-One deployable monolith uses one FastAPI application, one image and one default Compose service:
+`app/journal.py` owns a bounded append admission queue and one writer per file. Events are sequence-numbered and CRC32-framed JSON lines. Concurrent events can share a flush/fsync, but their futures resolve and their in-memory effects become visible only after that write commits. Caller cancellation does not cancel accepted commits. Repository identity locks remain held until the commit settles.
 
-1. **Booking API** receives bookings and runs a file-backed pending-delivery dispatcher using a native Python asynchronous queue.
-2. **Embedded frontend** is plain HTML/CSS/JavaScript served by FastAPI from app/static, on the same origin. No separate frontend server, build pipeline or container.
-3. **Simulated guest** is a module and explicitly scoped demo router in this same project. It has a separate persisted inbox/deduplication state and simulates offline behavior and lost acknowledgements. Its logical delivery/ACK boundary is exercised through HTTP or an injected test transport; it is not a production microservice.
+`app/domain.py` maintains indexed reservation, delivery and code identity. A booking operation updates one record rather than copying/validating/rewriting the whole inventory. Striped locks bound lock overhead while serializing conflicting mutations; a temporary code reservation prevents simultaneous creators from selecting the same not-yet-committed code. Summary counts and ordered IDs support bounded pages.
 
-The queue coordinates immediate work; it is not the durable source of truth. On startup the dispatcher reconstructs pending work from the file store. No Redis, Celery or external broker.
+The sender journal atomically records each booking's creation together with its pending delivery metadata. Receiver receive events contain both the inbox effect and its delivery identity. CRC is corruption detection, not authentication or encryption.
 
-The transport destination is a fixed local simulator route, not a callback URL supplied with a booking. No real email, push, webhook provider or customer contact is used.
+## Delivery boundary
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant API as Booking API
-    participant Files as API file store
-    participant Guest as Simulated guest
-    participant Inbox as Guest file store
-    Client->>API: POST booking
-    API->>Files: Atomically persist booking + code + pending delivery
-    API-->>Client: Reservation accepted (no confirmation code)
-    loop Until acknowledgement
-        API->>Guest: Stable delivery ID + confirmation
-        Guest->>Inbox: Store once or recognize existing item
-        Guest-->>API: Acknowledge persisted delivery
-        API->>Files: Mark acknowledgement
-    end
-    Client->>API: GET by code
-    API-->>Client: Booking details
-```
+1. Validate a booking. Repeated identical reservation identity returns the existing result; conflicting data returns409.
+2. Persist its record, code and stable delivery ID. Only then enqueue work and return an operation identity, never the confirmation code.
+3. A dispatcher coroutine persists attempt metadata and posts the envelope to the fixed local guest endpoint.
+4. The guest uses the stable delivery ID to save one inbox item. It returns a correlated positive acknowledgement only after its journal commit; repeats return another ACK without another inbox item.
+5. The sender validates that ACK and persists its acknowledged state. Missing/invalid replies leave pending work; retry delay is capped, retry count is not.
 
-Selected protocol: POST /internal/guest/deliver returns a validated JSON ACK containing the same deliveryId and reservationId and acknowledged=true, only after committing the receiver snapshot. Lost-ACK injection commits the inbox but returns HTTP 503. This tests the sender's uncertainty without performing any real external notification.
+Transport attempts can repeat. Exactly one persisted inbox effect is the tested interpretation of no duplicate confirmation. No exactly-once packet reception or arbitrary external side-effect atomicity is promised.
 
-## Atomicity without a database
+## Startup, termination and file migration
 
-The monolith owns a single booking JSON snapshot containing bookings, code index and outbox. A write holds an asynchronous lock, writes a temporary file, and atomically replaces the previous snapshot. Blocking disk work is delegated to a thread, not executed on the event loop. The implementation fsyncs the temporary file and containing directory. Automated tests inject pre-replacement and post-replacement write failures; a post-replacement failure fails closed rather than serving stale memory. Tests do not simulate arbitrary hardware power loss.
+A POSIX ownership lock rejects another file owner. Streaming replay validates sequence/CRC and each affected record, restores indexes, and reconstructs pending work. A final unterminated line can be truncated as an uncommitted tail; invalid complete records fail closed. Failed/uncertain writes poison the live journal so callers cannot use stale indexes.
 
-A separate guest snapshot owns the inbox and processed delivery IDs. The observable one-time effect is the persisted inbox item itself. It is committed with the deduplication record, before ACK. Do not model a separate irreversible external notification and claim it is atomic with a file write.
+`app/migration.py` automatically imports first-version snapshots. Original files remain unchanged. A fsynced migration marker prevents serving partially imported data; an interrupted import is redone only before any new-format HTTP service is admitted. New journals become authoritative after migration. This is not a continuous backup system.
 
-Use one owning API process/Uvicorn worker. This design does not support multiple API processes sharing the same files; no cross-process lock or distributed guarantee is claimed. Volumes preserve files across container restarts. Corrupt/unwritable storage must fail clearly rather than silently reset an inventory and reuse codes.
+Shutdown first stops delivery coroutines, then drains accepted journal writes. Forced process termination can lose unacknowledged work, which clients/dispatchers resolve using retained identities; acknowledged state is never deliberately discarded. Hardware durability still depends on the filesystem honoring fsync.
 
-## Identity and retry semantics
+## Bounded UI and deployment
 
-- A reservationId is the stable request identity. Identical retries return the existing booking; conflicting payloads fail with409.
-- A random five-character uppercase alphanumeric code is checked against the persisted code index while holding the write lock. A forced collision regenerates a candidate, never overwrites another booking.
-- Each booking has one stable delivery ID. Every transport retry carries that ID and the same confirmation.
-- A persisted pending entry remains pending until valid ACK. Never consider an HTTP attempt alone proof of acknowledgement unless the selected protocol explicitly validates the guest's durable receipt.
-- Use increasing retry intervals with a capped maximum delay. Do not impose a retry-count limit or TTL that would violate indefinite retry until ACK.
-- On sender startup, recover pending entries. Reloading the simulated receiver preserves its separate inbox/deduplication state, allowing duplicate attempts to be acknowledged without another visible item.
+`GET /demo/state` returns at most1000 records per page, defaults to50, and returns aggregate counters without scanning the inventory. A focused reservation is an indexed lookup. The booking desk uses those APIs, preserves its focused record and shows operational identities only in a disclosure.
 
-## What exactly-once means here
+One Docker Compose command builds/starts the production image. Browser and test dependencies are separate image stages. Default Compose binds localhost and retains a named volume. Tests use separate project names/volumes and resource caps.
 
-Transport attempts are at least once. A guest can receive repeated HTTP packets when an ACK is lost. The simulated protocol produces one visible persisted inbox item by receiver deduplication. This is the explicit interpretation of “never receive the same confirmation twice”; literal never-repeated network reception is not guaranteed by retry plus ACK alone.
+## Known tradeoffs
 
-Eventual delivery requires eventual availability, an ACK-capable receiver and retained storage. The system cannot force delivery while a guest is permanently offline or refuses to acknowledge.
-
-## API and demo boundary
-
-Implemented core: POST /bookings; GET /:code; guest delivery and ACK protocol. Creation responses must not reveal the confirmation code through JSON, headers or a Location URL. Operational identifiers may be returned for observing delivery state.
-
-Health/status and demo controls are scoped extras. The optional panel calls these same documented APIs and does not introduce a second implementation of delivery logic. Synthetic local data only; production authentication, external provider integration and public deployment are excluded.
-
-## Technical references
-
-- FastAPI container deployment: https://fastapi.tiangolo.com/deployment/docker/
-- Python asynchronous thread offloading: https://docs.python.org/3.12/library/asyncio-task.html#asyncio.to_thread
-- Redis describes itself as an in-memory store/database/message broker: https://redis.io/docs/latest/get-started/
-
-## User-approved packaging
-
-The lightweight UI belongs inside the backend repository and deployment: a single monolith. A separately running guest process is not required for the default product. Tests must distinguish a simulated offline device/router and transport fault injection from an independently powered physical device; do not claim a real external device was tested.
+- Indexes and retained records still consume memory proportional to inventory. This is a single-process file-backed challenge implementation, not a distributed service.
+- Journals grow with history. Compaction/checkpoints, automated backups and retention are not implemented.
+- Replay is sequential and includes integrity validation. The comparable200k probe replays more slowly than the original flat snapshot, while individual updates are dramatically cheaper.
+- Eventual delivery presupposes available storage/server/guest and an eventual valid ACK. No finite server can guarantee unbounded arrival rates or permanently offline receivers.
+- Load results describe the measured workload/resources only. See SCALING.md and the aggregate data, not a generic unlimited-scale claim.

@@ -1,4 +1,7 @@
-"""Single-owner atomic snapshots. Disk work never runs on the event loop."""
+"""Historical full-snapshot baseline, retained for comparison tests only.
+
+The running application uses app.journal.AppendJournal.
+"""
 
 import asyncio
 import copy

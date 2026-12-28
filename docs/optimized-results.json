@@ -1,0 +1,223 @@
+{
+  "environment": "Mac ARM64 host; Linux ARM64 Docker containers; shared host, not dedicated benchmark hardware",
+  "server_limits": {
+    "cpus": 1,
+    "memory_mib": 1024,
+    "uvicorn_processes": 1,
+    "async_delivery_coroutines": 32,
+    "access_logs": false
+  },
+  "generator_limits": {
+    "cpus": 1,
+    "memory_mib": 512,
+    "concurrency": 64,
+    "keepalive_expiry_seconds": 2
+  },
+  "runtime_source_sha256": {
+    "domain.py": "4e88617d8203d09cf219214a099db8f58593ef20cbfb47ab20e56a5a5cd45c5e",
+    "journal.py": "8a06898aefa0433b88062ef4756b009015228046f4f521f8e22cc706b91979de",
+    "dispatcher.py": "f78f8439e7d59121f993c7f8b811f8c348413f3178c17b3ac21582ea3b4febde",
+    "main.py": "e7a2f2c66017be1e659a0dda0ddfc4e9b4f6ff49edecfbfe882daa989cc5b6a2",
+    "migration.py": "b316f640b8d5e3b7f51257a2f970fa9863ef123b878a3ed311fcd95a26a4c940"
+  },
+  "full_http_creation_and_delivery": {
+    "delivery": {
+      "drain_elapsed_seconds": 5.963,
+      "drain_error": null,
+      "drained": true,
+      "final_totals": {
+        "acked": 200000,
+        "bookings": 200000,
+        "inbox": 200000,
+        "pending": 0
+      },
+      "inbox_records_scanned": 200000,
+      "reservation_ids_exact_range": true,
+      "sample_lookup_checks": 5,
+      "unique_confirmation_codes": 200000,
+      "unique_delivery_ids": 200000,
+      "unique_reservation_ids": 200000,
+      "verification_error": null
+    },
+    "interpretation": "Raw wire errors and reconciliation outcomes are reported separately.",
+    "posts": {
+      "accepted_201": 200000,
+      "logical_accepted": 200000,
+      "lookup_gets": 5,
+      "monitor_gets": 127,
+      "not_issued_before_deadline": 0,
+      "other_http_status": {},
+      "posts_attempted": 200000,
+      "protocol_violation_count": 0,
+      "protocol_violations": [],
+      "raw_ambiguous_post_errors": 0,
+      "raw_transport_error_samples": [],
+      "reconciled_created201": 0,
+      "reconciled_existing": 0,
+      "reconciled_replayed200": 0,
+      "reconciliation_samples": [],
+      "recovery_gets": 0,
+      "recovery_health_gets": 0,
+      "recovery_post_attempts": 0,
+      "timeouts_unknown": 0,
+      "transport_errors": {},
+      "unexpected_200": 0,
+      "unknowns_reconciled": 0,
+      "unreconciled": 0,
+      "verification_gets": 200
+    },
+    "request_counts": {
+      "lookup_gets": 5,
+      "monitor_gets": 127,
+      "post_attempts": 200000,
+      "recovery_gets": 0,
+      "recovery_health_gets": 0,
+      "recovery_post_attempts": 0,
+      "verification_gets": 200
+    },
+    "resources": {
+      "peak_load_average_1m_5m_15m": [
+        7.864,
+        5.505,
+        3.513
+      ],
+      "cgroup_peak_bytes": 552742912,
+      "application_memory": {
+        "VmHWM": "342464 kB",
+        "VmRSS": "342464 kB"
+      }
+    },
+    "target": "http://booking:8000",
+    "timing": {
+      "elapsed_seconds": 631.153,
+      "issue_elapsed_seconds": 625.191,
+      "latency_ms": {
+        "max": 2840.303,
+        "p50": 131.296,
+        "p95": 595.886,
+        "p99": 956.766
+      },
+      "post_throughput_per_second": 319.902
+    },
+    "workload": {
+      "concurrency": 64,
+      "count": 200000,
+      "delivery": "real HTTP loopback to durable simulated guest",
+      "fresh_target_required": true,
+      "guest": "scale@example.test",
+      "identity_reconciliation": "targeted state lookup; at most one identical POST after confirmed absence and healthy service",
+      "reservation_id_pattern": "SCALE-{index:06d}",
+      "retry_policy": "No general retries; at most one identical replay after targeted absence and HTTP 200 health"
+    }
+  },
+  "queue_probe": {
+    "benchmark": "queue",
+    "results": [
+      {
+        "backlog_records": 1000,
+        "journal_bytes": 332219,
+        "fixture_seed_seconds": 0.06905975000017861,
+        "file_reload_seconds": 0.020975458000066283,
+        "queue_recovery_seconds": 0.001400624999860156,
+        "recovered_queue_entries": 1000,
+        "sampled_offline_deliveries": 3,
+        "sample_seconds": [
+          0.009737333999964903,
+          0.010730624999723659,
+          0.008231916000113415
+        ],
+        "sample_processing_per_second": 104.53007199580831,
+        "ack_commit_seconds": 0.011537625000073604,
+        "native_queue_drain_seconds": 0.0009959170001820894,
+        "unique_queue_entries_drained": 1000,
+        "persisted_records_after_sample": 1000,
+        "pending_after_sample": 999,
+        "acknowledged_after_sample": 1,
+        "process_peak_rss_mib": 42.75390625,
+        "scope": "Journal-seeded backlog; indexed repository and durable transitions; native queue drain is not bulk delivery"
+      },
+      {
+        "backlog_records": 10000,
+        "journal_bytes": 3320230,
+        "fixture_seed_seconds": 0.5214449589998367,
+        "file_reload_seconds": 0.09796554100012145,
+        "queue_recovery_seconds": 0.00886812499993539,
+        "recovered_queue_entries": 10000,
+        "sampled_offline_deliveries": 3,
+        "sample_seconds": [
+          0.010756333000244922,
+          0.006390291000116122,
+          0.009320500000285392
+        ],
+        "sample_processing_per_second": 113.34816733116631,
+        "ack_commit_seconds": 0.0076850000000376895,
+        "native_queue_drain_seconds": 0.00546879200010153,
+        "unique_queue_entries_drained": 10000,
+        "persisted_records_after_sample": 10000,
+        "pending_after_sample": 9999,
+        "acknowledged_after_sample": 1,
+        "process_peak_rss_mib": 49.1796875,
+        "scope": "Journal-seeded backlog; indexed repository and durable transitions; native queue drain is not bulk delivery"
+      },
+      {
+        "backlog_records": 200000,
+        "journal_bytes": 66690239,
+        "fixture_seed_seconds": 7.428421170000092,
+        "file_reload_seconds": 2.3006533339998896,
+        "queue_recovery_seconds": 0.3463854999999967,
+        "recovered_queue_entries": 200000,
+        "sampled_offline_deliveries": 3,
+        "sample_seconds": [
+          0.009524749999854976,
+          0.00899912500017308,
+          0.008825083999909111
+        ],
+        "sample_processing_per_second": 109.69338906123967,
+        "ack_commit_seconds": 0.009952541000075144,
+        "native_queue_drain_seconds": 0.3891966249998404,
+        "unique_queue_entries_drained": 200000,
+        "persisted_records_after_sample": 200000,
+        "pending_after_sample": 199999,
+        "acknowledged_after_sample": 1,
+        "process_peak_rss_mib": 243.16015625,
+        "scope": "Journal-seeded backlog; indexed repository and durable transitions; native queue drain is not bulk delivery"
+      }
+    ]
+  },
+  "forced_restart": {
+    "forced_stop": "SIGKILL",
+    "ready_seconds": 11.174,
+    "totals_after_restart": {
+      "bookings": 200000,
+      "pending": 0,
+      "acked": 200000,
+      "inbox": 200000
+    }
+  },
+  "independent_after_restart_scan": {
+    "result": "PASS",
+    "totals_after_restart": {
+      "bookings": 200000,
+      "pending": 0,
+      "acked": 200000,
+      "inbox": 200000
+    },
+    "unique_delivery_ids": 200000,
+    "unique_reservation_ids": 200000,
+    "unique_confirmation_codes": 200000,
+    "lookup_checks": 5,
+    "verification_seconds": 3.837
+  },
+  "previous_strict_driver_run": {
+    "primary_posts": 200000,
+    "primary_201": 199996,
+    "raw_transport_errors": {
+      "ReadError": 4
+    },
+    "strict_driver_exit": 1,
+    "independently_reconciled_missing_reservations": 4,
+    "all_200000_effects_verified": true,
+    "client_keepalive_expiry_seconds": 5,
+    "note": "Raw failures retained. Four absent identities were verified before same-payload replay. Final control used a shorter client expiry and explicit reconciliation; final control needed neither recovery nor retries."
+  }
+}

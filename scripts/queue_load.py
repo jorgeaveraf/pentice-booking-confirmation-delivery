@@ -18,8 +18,7 @@ from pathlib import Path
 import httpx
 
 from app.dispatcher import Dispatcher
-from app.domain import Bookings, BookingState, now
-from app.storage import JsonStore
+from app.domain import Bookings, now
 
 
 def base36(number):
@@ -37,37 +36,40 @@ def rss_mib():
 
 
 async def characterize(count, samples, directory):
-    path = directory / f"queue-{count}.json"
+    path = directory / f"queue-{count}.jsonl"
     created = now()
     due = time.time() + 3600
-    records = {
-        f"R-{i:06d}": {
-            "reservationId": f"R-{i:06d}",
-            "guest": "queue@example.test",
-            "confirmationCode": base36(i),
-            "deliveryId": f"D-{i:06d}",
-            "status": "PENDING",
-            "attempts": 0,
-            "createdAt": created,
-            "acknowledgedAt": None,
-            "nextAttemptAt": due,
-            "lastError": None,
-        }
-        for i in range(count)
-    }
-    state = {"version": 1, "bookings": records}
-    writer = JsonStore(path, state, lambda s: s)
+    repo = Bookings(path)
+    await repo.open()
     fixture_start = time.perf_counter()
-    await asyncio.to_thread(writer._write, state)
+    for begin in range(0, count, 256):
+        events = [
+            {
+                "op": "create",
+                "record": {
+                    "reservationId": f"R-{i:06d}",
+                    "guest": "queue@example.test",
+                    "confirmationCode": base36(i),
+                    "deliveryId": f"D-{i:06d}",
+                    "status": "PENDING",
+                    "attempts": 0,
+                    "createdAt": created,
+                    "acknowledgedAt": None,
+                    "nextAttemptAt": due,
+                    "lastError": None,
+                },
+            }
+            for i in range(begin, min(count, begin + 256))
+        ]
+        await asyncio.gather(*(repo.store.append(event) for event in events))
+    await repo.store.close()
     fixture_seconds = time.perf_counter() - fixture_start
-    del records, state, writer
+    del repo, events
     gc.collect()
-
-    store = JsonStore(path, {}, lambda s: BookingState.model_validate(s).model_dump())
+    repo = Bookings(path)
     started = time.perf_counter()
-    await store.open()
+    await repo.open()
     reload_seconds = time.perf_counter() - started
-    repo = Bookings(store)
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(
             lambda request: httpx.Response(503, json={"detail": "offline simulator"})
@@ -81,7 +83,12 @@ async def characterize(count, samples, directory):
         recovered = dispatcher.queue.qsize()
         await dispatcher.close()
         assert recovered == count
-        sample_ids = [dispatcher.queue.get_nowait()[1] for _ in range(min(count, samples))]
+        sample_ids = []
+        for _ in range(min(count, samples)):
+            identity = dispatcher.queue.get_nowait()[1]
+            dispatcher.queue.task_done()
+            dispatcher.queued.discard(identity)
+            sample_ids.append(identity)
         elapsed = []
         for identity in sample_ids:
             started = time.perf_counter()
@@ -120,11 +127,9 @@ async def characterize(count, samples, directory):
             await dispatcher.deliver_once(sample_ids[0])
             ack_seconds = time.perf_counter() - started
 
-        stored = await store.read()
-        pending = sum(b["status"] == "PENDING" for b in stored["bookings"].values())
-        acked = sum(b["status"] == "ACKED" for b in stored["bookings"].values())
-        assert len(stored["bookings"]) == count and pending == count - 1 and acked == 1
-        del stored
+        pending = len(repo.pending)
+        acked = len(repo.records) - pending
+        assert len(repo.records) == count and pending == count - 1 and acked == 1
         started = time.perf_counter()
         ids = set()
         previous_due = float("-inf")
@@ -135,9 +140,10 @@ async def characterize(count, samples, directory):
             ids.add(identity)
         drain_seconds = time.perf_counter() - started
         assert len(ids) == count, "Duplicate or missing queue identities"
+        await repo.store.close()
         return {
             "backlog_records": count,
-            "snapshot_bytes": path.stat().st_size,
+            "journal_bytes": path.stat().st_size,
             "fixture_seed_seconds": fixture_seconds,
             "file_reload_seconds": reload_seconds,
             "queue_recovery_seconds": recovery_seconds,
@@ -152,7 +158,7 @@ async def characterize(count, samples, directory):
             "pending_after_sample": pending,
             "acknowledged_after_sample": acked,
             "process_peak_rss_mib": rss_mib(),
-            "scope": "Seeded backlog; sampled real dispatcher/store transitions; native queue drain is not bulk delivery",
+            "scope": "Journal-seeded backlog; indexed repository and durable transitions; native queue drain is not bulk delivery",
         }
 
 

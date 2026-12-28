@@ -16,7 +16,7 @@ async def test_creation_lookup_no_code_leak(api):
     assert response.status_code == 201
     assert set(response.json()) == {"reservationId", "deliveryId", "status"}
     assert "location" not in response.headers
-    record = (await app.state.bookings.store.read())["bookings"]["R1"]
+    record = app.state.bookings.records["R1"]
     code = record["confirmationCode"]
     assert len(code) == 5 and code.isalnum()
     assert code not in response.text and code not in str(response.headers)
@@ -34,7 +34,7 @@ async def test_concurrent_duplicates_and_conflict(api):
     assert sum(r.status_code == 201 for r in responses) == 1
     assert all(r.status_code in (200, 201) for r in responses)
     assert len({r.json()["deliveryId"] for r in responses}) == 1
-    assert len((await app.state.bookings.store.read())["bookings"]) == 1
+    assert len(app.state.bookings.records) == 1
     conflict = await client.post("/bookings", json={**PAYLOAD, "guest": "other@example.test"})
     assert conflict.status_code == 409
     normalized = await client.post("/bookings", json={**PAYLOAD, "guest": " GUEST@EXAMPLE.TEST "})
@@ -93,10 +93,10 @@ async def test_storage_failure_no_acceptance_no_delivery(api, monkeypatch):
     def fail(state):
         raise OSError("simulated full disk")
 
-    monkeypatch.setattr(app.state.bookings.store, "_write", fail)
+    monkeypatch.setattr(app.state.bookings.store, "_append_batch", fail)
     response = await client.post("/bookings", json=PAYLOAD)
     assert response.status_code == 503
-    assert not (await app.state.guest.store.read())["inbox"]
+    assert not app.state.guest.inbox
     assert app.state.dispatcher.queue.empty()
 
 
@@ -202,20 +202,90 @@ async def test_cancelled_caller_cannot_leave_committed_delivery_unscheduled(api,
     app, client = api
     entered, release = threading.Event(), threading.Event()
     store = app.state.bookings.store
-    original = store._write
+    original = store._append_batch
 
     def slow(snapshot):
         entered.set()
         release.wait(timeout=3)
         original(snapshot)
 
-    monkeypatch.setattr(store, "_write", slow)
+    monkeypatch.setattr(store, "_append_batch", slow)
     request = asyncio.create_task(client.post("/bookings", json=PAYLOAD))
     await asyncio.to_thread(entered.wait, 2)
     request.cancel()
     release.set()
     with pytest.raises(asyncio.CancelledError):
         await request
-    persisted = (await store.read())["bookings"]["R1"]
+    persisted = app.state.bookings.records["R1"]
     _, scheduled_id = app.state.dispatcher.queue.get_nowait()
     assert scheduled_id == persisted["deliveryId"]
+
+
+async def test_legacy_snapshot_migration_preserves_code_and_inbox(tmp_path):
+    from app.domain import BookingRecord, InboxItem
+    from app.domain import now as timestamp
+
+    booking = BookingRecord(
+        **PAYLOAD, confirmationCode="ABC12", deliveryId="D-legacy", createdAt=timestamp()
+    ).model_dump()
+    received = InboxItem(
+        **{k: booking[k] for k in ("reservationId", "guest", "confirmationCode", "deliveryId")},
+        receivedAt=timestamp(),
+    ).model_dump()
+    old_bookings = json.dumps({"bookings": {"R1": booking}})
+    old_guest = json.dumps({"inbox": {"D-legacy": received}, "online": False})
+    (tmp_path / "bookings.json").write_text(old_bookings)
+    (tmp_path / "guest.json").write_text(old_guest)
+    for _ in range(2):
+        app = create_app(tmp_path, start_worker=False)
+        async with app.router.lifespan_context(app):
+            assert app.state.bookings.lookup("ABC12")["deliveryId"] == "D-legacy"
+            assert len(app.state.guest.inbox) == 1
+            assert not app.state.guest.online
+    assert (tmp_path / "bookings.json").read_text() == old_bookings
+    assert (tmp_path / "guest.json").read_text() == old_guest
+    assert not (tmp_path / ".migration-pending").exists()
+
+
+async def test_demo_pagination_and_summary_do_not_dump_whole_inventory(api):
+    app, client = api
+    await asyncio.gather(
+        *(client.post("/bookings", json={**PAYLOAD, "reservationId": f"R-{n}"}) for n in range(120))
+    )
+    response = await client.get("/demo/state?limit=10")
+    state = response.json()
+    assert len(state["bookings"]) == 10
+    assert state["totals"]["bookings"] == 120
+    assert state["totals"]["pending"] == 120
+    assert state["pagination"]["nextOffset"] == 10
+    second = (await client.get("/demo/state?limit=10&offset=10")).json()
+    assert not {b["reservationId"] for b in state["bookings"]} & {
+        b["reservationId"] for b in second["bookings"]
+    }
+    focused = (await client.get("/demo/state?reservationId=R-0")).json()
+    assert len(focused["bookings"]) == 1 and focused["bookings"][0]["reservationId"] == "R-0"
+    assert (await client.get("/demo/state?limit=1001")).status_code == 422
+
+
+async def test_concurrent_code_reservations_stay_unique_before_group_commit(api, monkeypatch):
+    import itertools
+
+    from app import domain
+
+    app, client = api
+    counter = itertools.count()
+
+    def candidate():
+        number = next(counter)
+        return "AAAAA" if number < 2 else f"{number:05d}"
+
+    monkeypatch.setattr(domain, "code_candidate", candidate)
+    replies = await asyncio.gather(
+        *(
+            client.post("/bookings", json={**PAYLOAD, "reservationId": f"COLLISION-{n}"})
+            for n in range(20)
+        )
+    )
+    assert all(reply.status_code == 201 for reply in replies)
+    codes = [booking["confirmationCode"] for booking in app.state.bookings.records.values()]
+    assert len(codes) == len(set(codes)) == 20

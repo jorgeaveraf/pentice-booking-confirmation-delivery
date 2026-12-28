@@ -37,3 +37,13 @@ Result: runnable/verified local application; public repository creation, branch 
 | 2026-12-28T22:53:37+00:00 | 2026-12-28T23:03:43.417615+00:00 | Isolated Docker HTTP and queue stress harnesses, resource caps,200,000-request run,200,000-record backlog and512MiB diagnostic, analysis and documentation | HTTP workload completed; confirmed whole-snapshot processing bottleneck; no scalability certification |
 
 Measured extension elapsed: **10minutes 6seconds**, conservatively including execution waits. This is additional to the previous measured implementation interval; it does not reconstruct earlier uninstrumented preparation. Runtime code was unchanged by this extension. All load containers/volumes were removed; the normal localhost demo remains healthy.
+
+## User-authorized optimization and task-focused UI
+
+| First measured observation | End/checkpoint | Scope | Verified result |
+| --- | --- | --- | --- |
+| 2026-12-28T23:06:21+00:00 | 2026-12-28T23:50:24.785395+00:00 | Incremental journals/indexes, bounded delivery coroutines, legacy migration, guided booking/guest UI, unit/fault/browser tests, seeded comparison, two full200k creation runs, connection-driver diagnosis/reconciliation, forced restart scans and README evidence | Final control:200,000 distinct HTTP201 creations,200,000 unique durable guest confirmations/ACKs,0pending,0wire errors/recoveries;47Docker tests; desktop/mobile E2E; all200k identities verified after SIGKILL |
+
+Measured elapsed interval: **44 minutes 3 seconds**, conservatively including benchmark waits and overlapping auxiliary work. Parallel tasks are not added again as separate elapsed time. Earlier measured preparation/implementation/load intervals remain above; earlier untimed review is not reconstructed or asserted to be zero. The requested finite-load differentiator was completed without claiming unlimited-scale or production certification.
+
+Only the ordinary localhost demo remains running. Load projects/volumes were removed. Detailed AI_LOG.md remains local/ignored; no remote/publication or branch promotion was performed.

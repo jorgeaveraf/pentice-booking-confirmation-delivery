@@ -13,7 +13,7 @@ El correo añade: ventana de48horas desde su recepción; máximo4horas de trabaj
 | Exigencia | Propuesta de entrega | Prioridad |
 | --- | --- | --- |
 | Crear reserva y código único de cinco caracteres | FastAPI, validación, protección de colisiones y repetición segura por reservationId | P0 |
-| Persistencia sin base de datos | Archivo atómico para reserva, índice y outbox; interfaz asíncrona y volumen Docker | P0 |
+| Persistencia sin base de datos | Journal incremental para reserva y entrega pendiente; índices reconstruibles, interfaz asíncrona y volumen Docker | P0 |
 | Entrega separada y ACK | Receptor simulado dentro del monolito, con protocolo de entrega/ACK separado; ACK correlacionado con una entrega estable | P0 |
 | Reintentos cuando no hay ACK | Despachador que recupera pendientes al reiniciar; espera creciente con tope de demora, sin máximo de intentos | P0 |
 | Sin confirmaciones duplicadas para el huésped | Inbox y deduplicación persistidos juntos en el receptor; ACK repetible sin una segunda entrada visible | P0 |
@@ -55,3 +55,7 @@ Son estimaciones, no horas trabajadas. El tiempo de preparación ya consumido re
 ## Preparación y publicación
 
 Repositorio local independiente, con main y dev inicializados y trabajo en feature/booking-confirmation-delivery. Flujo previsto: feature → dev con pruebas; dev → main cuando la entrega esté lista. No hay remote ni publicación GitHub. La publicación pública se hará después de verificar contenido, secretos, datos sintéticos y autorización final de Jorge. El PDF original y el correo quedan fuera de Git.
+
+## Resultado de la iteración de escala
+
+La persistencia final usa journals incrementales e índices, no reescritura completa por cambio. La ejecución de control creó200,000 reservas distintas por HTTP, guardó200,000 confirmaciones únicas y recibió sus ACK; la verificación después de SIGKILL preservó esos resultados. El README presenta los números medidos y diferencia muestras de operación de throughput global. La interfaz pasó de un dashboard genérico a una reserva frente a la copia del huésped, con escenario guiado y detalles técnicos desplegables.

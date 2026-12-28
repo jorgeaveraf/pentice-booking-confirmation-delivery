@@ -16,3 +16,11 @@
 - `pyproject.toml`
 - `uv.lock`
 - `docs/ARCHITECTURE.md`
+
+## Scale optimization and UI correction
+
+- Replace O(N) full-state snapshots per mutation with indexed records and sequenced/checksummed append-only journals. Group concurrent fsyncs without acknowledging before durability. Keep the no-database/single-owner constraints.
+- Bound delivery concurrency to32 coroutines inside one Uvicorn process; do not use multiple file-owning server workers.
+- Measure200k distinct HTTP creations through actual guest persistence and ACK, independently scan identities and verify after forced termination/restart. Keep seeded operation probes separate from full end-to-end measurements.
+- Preserve raw benchmark transport failures and reconcile by reservation identity. Client idle expiry is shorter than server expiry; do not pretend a recovered wire error was a zero-error run.
+- Replace the generic dashboard with a prefilled booking/guest-copy workbench and guided scenario. README performance figures must be generated from verified measurements, with explicit workload/resource limits.

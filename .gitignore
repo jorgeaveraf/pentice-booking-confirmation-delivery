@@ -20,3 +20,5 @@ artifacts/
 *.zip
 # Local until Jorge reviews and authorizes inclusion
 AI_LOG.md
+# Generated screenshot of this synthetic app, not an employer attachment.
+!docs/demo-desktop.png

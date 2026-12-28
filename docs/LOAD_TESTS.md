@@ -1,3 +1,7 @@
+# Historical baseline — before optimization
+
+These are the archived full-snapshot measurements from local commit `0a212c4`. They do not describe the current indexed journal implementation. See [SCALING.md](SCALING.md) and [optimized-results.json](optimized-results.json) for current verified results.
+
 # Load characterization — measured results, not a scalability claim
 
 Run on 28 December 2026 using the local Mac ARM64 and Linux ARM64 containers. Normal demo state/localhost:8000 were preserved; all load targets belonged to a separate Compose project. No external services were targeted. Raw logs remain local in ignored artifacts/; aggregate evidence is in [load-results.json](load-results.json).
@@ -43,6 +47,6 @@ The next design change would be indexed in-memory identity lookup plus a durable
 ./scripts/load_check.sh
 ```
 
-Docker and a POSIX shell are sufficient. The script creates an isolated project, caps CPU/memory, runs the seeded backlog characterization and 200,000-request HTTP workload, saves raw logs, and removes its containers/volumes. It can take several minutes. LOAD_PORT overrides the test port 18090. Completion means the diagnostic executed and preserved the tested invariants; it is not a performance-SLO approval.
+The current script measures the new implementation; reproducing these old figures requires the baseline version in an isolated checkout. Docker and a POSIX shell are sufficient. The script creates an isolated project, caps CPU/memory, runs the seeded backlog characterization and 200,000-request HTTP workload, saves raw logs, and removes its containers/volumes. It can take several minutes. LOAD_PORT overrides the test port 18090. Completion means the diagnostic executed and preserved the tested invariants; it is not a performance-SLO approval.
 
 The extra 512 MiB diagnostic was run with the same queue image and one sample under docker run --memory=512m --cpus=1 --network=none; its receipt is captured in the aggregate JSON. No default no-swap guarantee is inferred.

@@ -1,331 +1,504 @@
 "use strict";
 
 (() => {
-  const elements = {
-    systemState: document.getElementById("system-state"),
-    metricBookings: document.getElementById("metric-bookings"),
-    metricPending: document.getElementById("metric-pending"),
-    metricGuest: document.getElementById("metric-guest"),
-    metricGuestFoot: document.getElementById("metric-guest-foot"),
-    metricInbox: document.getElementById("metric-inbox"),
-    bookingForm: document.getElementById("booking-form"),
-    reservationId: document.getElementById("reservation-id"),
+  const el = {
+    system: document.getElementById("system-state"),
+    form: document.getElementById("booking-form"),
+    reservation: document.getElementById("reservation-id"),
     guestAddress: document.getElementById("guest-address"),
-    createButton: document.getElementById("create-booking"),
+    create: document.getElementById("create-booking"),
     bookingMessage: document.getElementById("booking-message"),
-    onlineToggle: document.getElementById("online-toggle"),
+    senderStatus: document.getElementById("sender-status"),
+    senderDetail: document.getElementById("sender-detail"),
+    receiptState: document.getElementById("receipt-state"),
+    receiptIntro: document.getElementById("receipt-intro"),
+    receiptReservation: document.getElementById("receipt-reservation"),
+    receiptGuest: document.getElementById("receipt-guest"),
+    receiptCodeWrap: document.getElementById("receipt-code-wrap"),
+    receiptCode: document.getElementById("receipt-code"),
+    codeValue: document.getElementById("confirmation-code"),
+    receiptCodeValue: document.getElementById("receipt-confirmation-code"),
+    lookupForm: document.getElementById("lookup-form"),
+    receiptFoot: document.getElementById("receipt-foot"),
+    nextAction: document.getElementById("next-action"),
+    nextTitle: document.getElementById("next-action-title"),
+    nextCopy: document.getElementById("next-action-copy"),
+    bringOnline: document.getElementById("bring-online"),
+    lookupResult: document.getElementById("lookup-result"),
+    guestStatus: document.getElementById("metric-guest"),
     onlineHelp: document.getElementById("online-help"),
+    guestLight: document.getElementById("guest-light"),
+    onlineToggle: document.getElementById("online-toggle"),
     dropAck: document.getElementById("drop-ack"),
     guestMessage: document.getElementById("guest-message"),
-    bookingRows: document.getElementById("booking-rows"),
+    scenarioHint: document.getElementById("scenario-hint"),
+    lostReceipt: document.getElementById("try-lost-receipt"),
+    offline: document.getElementById("guest-offline"),
+    loseOne: document.getElementById("lose-one-receipt"),
+    rows: document.getElementById("booking-rows"),
     updatedAt: document.getElementById("updated-at"),
-    inboxCount: document.getElementById("inbox-count"),
-    inboxList: document.getElementById("inbox-list"),
-    lookupForm: document.getElementById("lookup-form"),
-    confirmationCode: document.getElementById("confirmation-code"),
-    lookupResult: document.getElementById("lookup-result")
+    recentList: document.getElementById("recent-list"),
+    recentCount: document.getElementById("recent-count"),
+    inboxList: document.getElementById("inbox-list")
   };
 
   let state = null;
-  let requestInFlight = false;
-  let requestsPending = 0;
-  let requestTail = Promise.resolve();
+  let focusId = "R-DEMO-001";
+  let focusedBooking = null;
+  let actionCount = 0;
+  let pollInFlight = false;
+  let pollPromise = null;
   let pollTimer = null;
-  let lastPollError = "";
-  let previousBookings = "";
-  let previousInbox = "";
+  let lastError = "";
+  let lastBookingSignature = "";
+  let lastInboxSignature = "";
+  let lastFocusedSignature = "";
+  let lastGuestSignature = "";
+  let queue = Promise.resolve();
+  let scenario = "";
 
-  function setMessage(node, message, kind = "") {
-    node.textContent = message;
+  function text(node, value) {
+    if (node && node.textContent !== String(value ?? "")) node.textContent = String(value ?? "");
+  }
+
+  function message(node, value, kind = "") {
+    text(node, value);
+    if (!node) return;
     if (kind) node.dataset.kind = kind;
     else delete node.dataset.kind;
   }
 
-  function setSystemState(message, kind = "") {
-    elements.systemState.textContent = message;
-    if (kind) elements.systemState.dataset.state = kind;
-    else delete elements.systemState.dataset.state;
-  }
-
-  function asArray(value) {
-    return Array.isArray(value) ? value : [];
-  }
-
-  function asText(value, fallback = "—") {
-    return value === undefined || value === null || value === "" ? fallback : String(value);
-  }
-
-  function formatDate(value) {
+  function asArray(value) { return Array.isArray(value) ? value : []; }
+  function asText(value, fallback = "—") { return value === undefined || value === null || value === "" ? fallback : String(value); }
+  function acked(record) { return String(record?.status || "").toUpperCase() === "ACKED"; }
+  function dateText(value) {
     if (!value) return "—";
     const date = new Date(typeof value === "number" ? value * 1000 : value);
-    if (Number.isNaN(date.getTime())) return String(value);
-    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+    return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
   }
-
-  function makeCell(text, className = "") {
+  function countText(value) { return Number.isFinite(Number(value)) ? String(Number(value)) : "0"; }
+  function makeCell(value, label, className = "") {
     const cell = document.createElement("td");
-    cell.textContent = text;
+    cell.textContent = value;
+    cell.dataset.label = label;
     if (className) cell.className = className;
     return cell;
   }
-
-  function isAcked(booking) {
-    return String(booking.status || "").toUpperCase() === "ACKED";
+  function setSystem(value, kind = "") {
+    text(el.system, value);
+    if (kind) el.system.dataset.state = kind;
+    else delete el.system.dataset.state;
+  }
+  function setBusy(busy) {
+    el.create.disabled = busy;
+    el.onlineToggle.disabled = busy || !state?.guest;
+    el.dropAck.disabled = busy || !state?.guest || Boolean(state?.guest?.dropNextAck);
+    el.lostReceipt.disabled = busy;
+    el.offline.disabled = busy;
+    el.loseOne.disabled = busy;
+    el.bringOnline.disabled = busy;
+  }
+  function enqueue(task) {
+    actionCount += 1;
+    setBusy(true);
+    const run = async () => {
+      if (pollPromise) await pollPromise;
+      return task();
+    };
+    const next = queue.then(run, run);
+    queue = next.catch(() => undefined);
+    return next.finally(() => {
+      actionCount = Math.max(0, actionCount - 1);
+      setBusy(actionCount > 0);
+    });
   }
 
-  function renderBookings(bookings) {
-    elements.bookingRows.replaceChildren();
-    if (bookings.length === 0) {
+  async function json(response) {
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const detail = data && (data.detail || data.message);
+      throw new Error(detail ? String(detail) : `Request failed (${response.status})`);
+    }
+    if (!data || typeof data !== "object") throw new Error("The server returned an unexpected response.");
+    return data;
+  }
+  async function request(path, options = {}) {
+    return json(await fetch(path, {
+      ...options,
+      signal: AbortSignal.timeout(5000),
+      headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers },
+      cache: "no-store"
+    }));
+  }
+  function stateUrl(reservationId = "") {
+    const query = new URLSearchParams({ limit: "50" });
+    if (reservationId) query.set("reservationId", reservationId);
+    return `/demo/state?${query.toString()}`;
+  }
+
+  function renderGuest(guest) {
+    const online = Boolean(guest?.online);
+    const drop = Boolean(guest?.dropNextAck);
+    const snapshot = JSON.stringify({ online, drop });
+    if (snapshot !== lastGuestSignature) {
+      text(el.guestStatus, online ? "Guest is online" : "Guest is offline");
+      text(el.onlineHelp, online ? "Available to receive the confirmation." : "A new confirmation will wait until they come back.");
+      el.guestLight.dataset.online = String(online);
+      el.onlineToggle.setAttribute("aria-checked", String(online));
+      el.onlineToggle.setAttribute("aria-label", `Guest is ${online ? "online" : "offline"}. Activate to turn ${online ? "offline" : "online"}.`);
+      el.dropAck.setAttribute("aria-pressed", String(drop));
+      text(el.dropAck, drop ? "The next reply will be lost" : "Drop next reply");
+      lastGuestSignature = snapshot;
+    }
+    setBusy(actionCount > 0);
+  }
+
+  function renderFocused(record, inbox) {
+    const snapshot = JSON.stringify([record, inbox.map(item => [item.confirmationCode, item.reservationId, item.receivedAt]), state?.guest?.online, state?.guest?.dropNextAck]);
+    if (snapshot === lastFocusedSignature) return;
+    lastFocusedSignature = snapshot;
+    const reservation = record?.reservationId || focusId || el.reservation.value.trim() || "R-DEMO-001";
+    text(el.receiptReservation, reservation);
+    text(el.receiptGuest, record?.guest || el.guestAddress.value.trim() || "guest@example.test");
+    const status = String(record?.status || "").toUpperCase();
+    if (record) {
+      text(el.senderStatus, acked(record) ? "Confirmed" : inbox.some(item => item.reservationId === reservation) ? "Waiting for the guest’s reply" : state?.guest?.online ? "Sending confirmation" : "Waiting for the guest");
+      const attempts = countText(record.attempts);
+      if (acked(record) && el.bookingMessage.dataset.kind !== 'error') {
+        message(el.bookingMessage, `${record.reservationId} reached the guest. You can create the next booking.`, 'success');
+        text(el.scenarioHint, 'The guest has one saved confirmation, even after repeated attempts.');
+        text(document.getElementById('create-booking'), 'Create next booking');
+      }
+      text(el.senderDetail, acked(record) ? `Guest confirmed receipt after ${attempts} ${attempts === "1" ? "attempt" : "attempts"}.` : `Saved safely. Waiting for the guest’s reply · ${attempts} ${attempts === "1" ? "attempt" : "attempts"} so far.`);
+      text(el.receiptState, inbox.some(item => item.reservationId === reservation) ? "Received by guest" : (status === "PENDING" || status ? "On its way" : "Booking created"));
+      el.receiptState.dataset.state = inbox.some(item => item.reservationId === reservation) ? "received" : "waiting";
+      text(el.receiptIntro, inbox.some(item => item.reservationId === reservation) ? "The guest has this confirmation in their inbox." : "The guest has not received this confirmation yet.");
+      const envelope = inbox.find(item => item.reservationId === reservation);
+      el.receiptCodeWrap.hidden = !envelope;
+      if (envelope) text(el.receiptCodeValue, envelope.confirmationCode || "—");
+      text(el.receiptFoot, envelope ? "Select the code to look up this booking." : "The confirmation code appears here when the guest receives it.");
+      if (!acked(record) && !state?.guest?.online) {
+        el.nextAction.hidden = false;
+        text(el.nextTitle, "The guest is offline.");
+        text(el.nextCopy, "Their booking is waiting here. Bring them online to continue.");
+      } else if (!acked(record) && state?.guest?.dropNextAck) {
+        el.nextAction.hidden = false;
+        text(el.nextTitle, "The next reply will be lost.");
+        text(el.nextCopy, "The guest can receive the booking, while the sender waits for an acknowledgement.");
+      } else {
+        el.nextAction.hidden = true;
+      }
+      renderRecordTable(record);
+    } else {
+      text(el.senderStatus, "Waiting for a booking");
+      text(el.senderDetail, "No confirmation has been sent.");
+      text(el.receiptState, "No receipt yet");
+      delete el.receiptState.dataset.state;
+      text(el.receiptIntro, "When the guest receives it, their confirmation will appear here.");
+      el.receiptCodeWrap.hidden = true;
+      text(el.receiptFoot, "The code appears only after this confirmation is saved for the guest.");
+      el.nextAction.hidden = true;
+      renderRecordTable(null);
+    }
+  }
+
+  function renderRecordTable(record) {
+    const signature = JSON.stringify(record);
+    if (signature === lastBookingSignature) return;
+    lastBookingSignature = signature;
+    el.rows.replaceChildren();
+    if (!record) {
       const row = document.createElement("tr");
       row.className = "empty-row";
       const cell = document.createElement("td");
       cell.colSpan = 5;
-      cell.textContent = "No bookings yet. Create the first sample above to follow its delivery.";
+      cell.textContent = "Create a booking to see its delivery record.";
       row.append(cell);
-      elements.bookingRows.append(row);
+      el.rows.append(row);
       return;
     }
+    const row = document.createElement("tr");
+    row.append(makeCell(asText(record.reservationId), "Reservation", "mono"), makeCell(asText(record.guest), "Guest"));
+    const status = document.createElement("td");
+    status.dataset.label = "Status";
+    const pill = document.createElement("span");
+    pill.className = "status-pill";
+    pill.dataset.status = acked(record) ? "acked" : "pending";
+    pill.textContent = asText(record.status, "UNKNOWN");
+    status.append(pill);
+    row.append(status, makeCell(countText(record.attempts), "Attempts"), makeCell(dateText(record.nextAttemptAt), "Next retry"));
+    el.rows.append(row);
+  }
 
-    for (const booking of bookings) {
-      const row = document.createElement("tr");
-      row.append(
-        makeCell(asText(booking.reservationId), "mono"),
-        makeCell(asText(booking.guest))
-      );
-      const statusCell = document.createElement("td");
-      const pill = document.createElement("span");
-      pill.className = "status-pill";
-      pill.textContent = asText(booking.status, "UNKNOWN");
-      pill.dataset.status = isAcked(booking) ? "acked" : "pending";
-      if (booking.lastError) pill.title = String(booking.lastError);
-      statusCell.append(pill);
-      row.append(statusCell);
-      row.append(makeCell(asText(booking.attempts, "0")));
-      row.append(makeCell(formatDate(booking.nextAttemptAt)));
-      const labels = ["Reservation", "Guest", "Status", "Attempts", "Next retry"];
-      Array.from(row.children).forEach((cell, index) => { cell.dataset.label = labels[index]; });
-      elements.bookingRows.append(row);
+  function renderRecent(bookings, total) {
+    const signature = JSON.stringify(bookings.map(b => [b.reservationId, b.status, b.guest]));
+    if (signature === el.recentList.dataset.signature) return;
+    el.recentList.dataset.signature = signature;
+    el.recentList.replaceChildren();
+    text(el.recentCount, `${countText(total)} total`);
+    if (!bookings.length) {
+      const item = document.createElement("li");
+      item.textContent = "No bookings to show yet.";
+      el.recentList.append(item);
+      return;
+    }
+    for (const booking of bookings.slice(0, 10)) {
+      const item = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = asText(booking.reservationId);
+      const stateLabel = document.createElement("span");
+      stateLabel.textContent = `${asText(booking.status, "UNKNOWN")} · ${asText(booking.guest)}`;
+      item.append(name, stateLabel);
+      el.recentList.append(item);
     }
   }
 
-  function renderInbox(inbox) {
-    elements.inboxList.replaceChildren();
-    const count = inbox.length;
-    elements.inboxCount.textContent = `${count} ${count === 1 ? "item" : "items"}`;
-    if (count === 0) {
+  function renderInbox(inbox, total) {
+    const signature = JSON.stringify(inbox.map(item => [item.confirmationCode, item.reservationId, item.guest, item.receivedAt]));
+    if (signature === lastInboxSignature) return;
+    lastInboxSignature = signature;
+    el.inboxList.replaceChildren();
+    if (!inbox.length) {
       const empty = document.createElement("li");
       empty.className = "empty-state";
-      empty.textContent = "No confirmations received yet.";
-      elements.inboxList.append(empty);
+      empty.textContent = total ? `${countText(total)} receipts are in the guest inbox; recent copies will appear here.` : "No confirmations received yet.";
+      el.inboxList.append(empty);
       return;
     }
-
-    for (const item of inbox) {
+    for (const envelope of inbox) {
       const entry = document.createElement("li");
       entry.className = "inbox-item";
       const main = document.createElement("div");
       main.className = "inbox-item-main";
-      const reservation = document.createElement("strong");
-      reservation.textContent = asText(item.reservationId);
+      const title = document.createElement("strong");
+      title.textContent = asText(envelope.reservationId);
       const guest = document.createElement("span");
-      guest.textContent = asText(item.guest);
-      main.append(reservation, guest);
+      guest.textContent = asText(envelope.guest);
+      main.append(title, guest);
       const code = document.createElement("button");
       code.type = "button";
-      code.title = "Look up this booking";
-      code.setAttribute("aria-label", `Look up confirmation ${item.confirmationCode}`);
-      code.addEventListener("click", () => {
-        elements.confirmationCode.value = item.confirmationCode;
-        elements.lookupForm.requestSubmit();
-      });
       code.className = "inbox-code mono";
-      code.textContent = asText(item.confirmationCode);
-      const received = document.createElement("span");
-      received.className = "inbox-time";
-      received.textContent = `Received ${formatDate(item.receivedAt)} · delivery ${asText(item.deliveryId)}`;
-      entry.append(main, code, received);
-      elements.inboxList.append(entry);
+      code.textContent = asText(envelope.confirmationCode);
+      code.setAttribute("aria-label", `Look up confirmation ${asText(envelope.confirmationCode)}`);
+      code.addEventListener("click", () => lookup(envelope.confirmationCode));
+      const time = document.createElement("span");
+      time.className = "inbox-time";
+      time.textContent = `Received ${dateText(envelope.receivedAt)} · delivery ${asText(envelope.deliveryId)}`;
+      entry.append(main, code, time);
+      el.inboxList.append(entry);
     }
   }
 
-  function renderGuest(guest) {
-    const online = Boolean(guest && guest.online);
-    const dropNextAck = Boolean(guest && guest.dropNextAck);
-    elements.metricGuest.textContent = online ? "Online" : "Offline";
-    elements.metricGuestFoot.textContent = dropNextAck ? "next ACK will be lost" : "simulated availability";
-    elements.onlineToggle.setAttribute("aria-checked", String(online));
-    elements.onlineToggle.setAttribute("aria-label", `Guest is ${online ? "online" : "offline"}. Activate to turn ${online ? "offline" : "online"}.`);
-    elements.onlineHelp.textContent = online ? "Available to receive a confirmation." : "Unavailable; deliveries remain pending.";
-    elements.dropAck.textContent = dropNextAck ? "Next ACK is armed" : "Lose next ACK";
-    elements.dropAck.setAttribute("aria-pressed", String(dropNextAck));
-    elements.dropAck.disabled = requestInFlight || dropNextAck;
-    elements.onlineToggle.disabled = requestInFlight;
-  }
-
-  function render(nextState) {
-    state = nextState;
-    const bookings = asArray(state.bookings);
-    const guest = state.guest || {};
+  function render(next) {
+    state = next;
+    const bookings = asArray(next.bookings);
+    const guest = next.guest || {};
     const inbox = asArray(guest.inbox);
-    const pending = bookings.filter((booking) => !isAcked(booking)).length;
-    elements.metricBookings.textContent = String(bookings.length);
-    elements.metricPending.textContent = String(pending);
-    elements.metricInbox.textContent = String(inbox.length);
+    const totals = next.totals || {};
+    focusedBooking = bookings.find(item => item.reservationId === focusId) || (focusId && focusedBooking?.reservationId === focusId ? focusedBooking : null);
+    if (!focusId && bookings[0]) focusId = bookings[0].reservationId;
+    if (!focusId && bookings[0]) focusedBooking = bookings[0];
+    const bookingSig = JSON.stringify(bookings.map(item => [item.reservationId, item.status, item.guest]));
+    renderRecent(bookings, totals.bookings ?? bookings.length);
+    renderInbox(inbox, totals.inbox ?? inbox.length);
     renderGuest(guest);
-    const bookingSnapshot = JSON.stringify(bookings);
-    const inboxSnapshot = JSON.stringify(inbox);
-    if (bookingSnapshot !== previousBookings) { renderBookings(bookings); previousBookings = bookingSnapshot; }
-    if (inboxSnapshot !== previousInbox) { renderInbox(inbox); previousInbox = inboxSnapshot; }
-    elements.updatedAt.textContent = `Updated ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date())}`;
-    setSystemState("Live · local simulator", "ready");
+    renderFocused(focusedBooking, inbox);
+    const updated = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date());
+    text(el.updatedAt, `Updated ${updated}`);
+    setSystem("Connected · local simulator", "ready");
+    lastError = "";
+    return bookingSig;
   }
 
-  async function readJson(response) {
-    const body = await response.json().catch(() => null);
-    if (!response.ok) {
-      const detail = body && (body.detail || body.message);
-      throw new Error(detail ? String(detail) : `Request failed (${response.status})`);
-    }
-    if (body === null || typeof body !== "object") throw new Error("The server returned an unexpected response.");
-    return body;
-  }
-
-  async function fetchState() {
-    if (requestInFlight || document.hidden) return;
-    return performAction(async () => {
-      try {
-        const response = await fetch("/demo/state", { signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" }, cache: "no-store" });
-        const nextState = await readJson(response);
-        if (!Array.isArray(nextState.bookings) || !nextState.guest) throw new Error("The server state is missing booking or guest data.");
-        const wasUnavailable = Boolean(lastPollError);
-        lastPollError = "";
-        render(nextState);
-        if (wasUnavailable) setMessage(elements.guestMessage, "Connection restored. Showing current guest and delivery state.", "success");
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Could not refresh the demo state.";
-        if (!lastPollError) setMessage(elements.guestMessage, `Live refresh paused: ${message}. The last displayed state is kept.`, "error");
-        lastPollError = message;
-        setSystemState("Connection issue · retrying", "error");
+  async function readState(focused = false) {
+    const path = stateUrl(focused ? focusId : "");
+    const next = await request(path);
+    if (!Array.isArray(next.bookings) || !next.guest) throw new Error("The server state is missing booking or guest data.");
+    if (focused) {
+      const found = next.bookings.find(item => item.reservationId === focusId);
+      if (found) {
+        const inbox = asArray(next.guest.inbox);
+        const snapshot = JSON.stringify([found, inbox.map(item => [item.confirmationCode, item.reservationId, item.receivedAt]), state?.guest?.online, state?.guest?.dropNextAck]);
+        focusedBooking = found;
+        if (snapshot !== lastFocusedSignature) renderFocused(found, inbox);
       }
-    });
+      return next;
+    }
+    render(next);
+    return next;
   }
 
-  async function performAction(action) {
-    requestsPending += 1;
-    requestInFlight = true;
-    renderGuest(state?.guest || {});
-    const result = requestTail.then(action);
-    requestTail = result.catch(() => undefined);
+  async function refresh(focused = false) {
+    if (document.hidden || pollInFlight || actionCount > 0) return;
+    pollInFlight = true;
     try {
-      return await result;
+      const next = await readState(focused);
+      if (!focused && focusId) {
+        // The bounded global list can age out the open booking; keep it fresh by ID.
+        const focusedState = await request(stateUrl(focusId));
+        const target = asArray(focusedState.bookings).find(item => item.reservationId === focusId);
+        if (target) {
+          focusedBooking = target;
+          renderFocused(target, asArray(focusedState.guest?.inbox));
+        }
+      }
+      if (lastError) message(el.guestMessage, "Connection restored. Showing the latest delivery state.", "success");
+      lastError = "";
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Could not refresh the demo state.";
+      if (!lastError) message(el.guestMessage, `Live refresh paused: ${detail}. The last view is still available.`, "error");
+      lastError = detail;
+      setSystem("Connection issue · retrying", "error");
     } finally {
-      requestsPending -= 1;
-      requestInFlight = requestsPending > 0;
-      renderGuest(state?.guest || {});
+      pollInFlight = false;
     }
   }
 
-  async function postJson(path, method, payload) {
-    const response = await fetch(path, {
-      method,
-      signal: AbortSignal.timeout(5000),
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload)
-    });
-    return readJson(response);
-  }
-
-  function nextExampleId(current) {
+  function nextReservation(current) {
     const match = /^R-DEMO-(\d+)$/i.exec(current.trim());
     const next = match ? Number(match[1]) + 1 : 2;
     return `R-DEMO-${String(next).padStart(3, "0")}`;
   }
 
-  elements.bookingForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!elements.bookingForm.reportValidity()) return;
-    const reservationId = elements.reservationId.value.trim();
-    const guest = elements.guestAddress.value.trim();
-    if (!reservationId || !guest) return;
-    elements.createButton.disabled = true;
-    setMessage(elements.bookingMessage, "Creating the booking…");
-    try {
-      const result = await performAction(() => postJson("/bookings", "POST", { reservationId, guest }));
-      if (!result) return;
-      setMessage(elements.bookingMessage, `${asText(result.reservationId, reservationId)} created · delivery is ${asText(result.status, "PENDING")}. The confirmation code is shown only in the guest inbox.`, "success");
-      elements.reservationId.value = nextExampleId(reservationId);
-      elements.createButton.textContent = `Create next example · ${elements.reservationId.value}`;
-      await fetchState();
-    } catch (error) {
-      setMessage(elements.bookingMessage, error instanceof Error ? error.message : "Could not create the booking.", "error");
-    } finally {
-      elements.createButton.disabled = false;
-    }
-  });
-
-  elements.onlineToggle.addEventListener("click", async () => {
-    if (!state) return;
-    const desiredOnline = !Boolean(state.guest.online);
-    setMessage(elements.guestMessage, "Updating the simulated guest…");
-    try {
-      const result = await performAction(() => postJson("/demo/guest", "PATCH", { online: desiredOnline }));
-      if (!result) return;
-      if (result && typeof result === "object") renderGuest(result);
-      setMessage(elements.guestMessage, `Guest set ${desiredOnline ? "online" : "offline"}. Delivery status will refresh below.`, "success");
-      await fetchState();
-    } catch (error) {
-      setMessage(elements.guestMessage, error instanceof Error ? error.message : "Could not update guest availability.", "error");
-    }
-  });
-
-  elements.dropAck.addEventListener("click", async () => {
-    if (!state || state.guest.dropNextAck) return;
-    setMessage(elements.guestMessage, "Arming the one-time acknowledgement fault…");
-    try {
-      const result = await performAction(() => postJson("/demo/guest", "PATCH", { dropNextAck: true }));
-      if (!result) return;
-      if (result && typeof result === "object") renderGuest(result);
-      setMessage(elements.guestMessage, "Armed. The next acknowledgement will be lost once; the guest inbox still deduplicates repeated delivery.", "success");
-      await fetchState();
-    } catch (error) {
-      setMessage(elements.guestMessage, error instanceof Error ? error.message : "Could not arm the acknowledgement fault.", "error");
-    }
-  });
-
-  elements.lookupForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!elements.lookupForm.reportValidity()) return;
-    const code = elements.confirmationCode.value.trim();
-    if (!code) return;
-    setMessage(elements.lookupResult, "Looking up this confirmation…");
-    try {
-      const result = await performAction(async () => {
-        const response = await fetch(`/${encodeURIComponent(code)}`, { signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" }, cache: "no-store" });
-        return readJson(response);
-      });
-      if (!result) return;
-      const details = [
-        `Found booking ${asText(result.reservationId)}.`,
-        result.guest ? `Guest: ${String(result.guest)}.` : "",
-        result.confirmationCode ? `Confirmation: ${String(result.confirmationCode)}.` : ""
-      ].filter(Boolean).join(" ");
-      setMessage(elements.lookupResult, details, "success");
-    } catch (error) {
-      setMessage(elements.lookupResult, error instanceof Error ? error.message : "Could not look up this confirmation.", "error");
-    }
-  });
-
-  function schedulePoll() {
-    if (pollTimer !== null) window.clearTimeout(pollTimer);
-    pollTimer = window.setTimeout(async () => {
-      await fetchState();
-      schedulePoll();
-    }, 1000);
+  async function setGuest(patch) {
+    return request("/demo/guest", { method: "PATCH", body: JSON.stringify(patch) });
   }
 
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) fetchState();
+  async function createBooking({ offline = false, loseAck = false, scenarioCopy = "" } = {}) {
+    if (!el.form.reportValidity()) return;
+    const reservationId = el.reservation.value.trim();
+    const guest = el.guestAddress.value.trim();
+    if (!reservationId || !guest) return;
+    focusId = reservationId;
+    focusedBooking = null;
+    lastFocusedSignature = "";
+    scenario = offline ? "offline" : (loseAck ? "ack" : "");
+    message(el.bookingMessage, "Preparing the guest's copy…");
+    message(el.guestMessage, "Setting up this delivery…");
+    try {
+      if (offline || loseAck) {
+        const changes = {};
+        if (offline) changes.online = false;
+        if (loseAck) changes.dropNextAck = true;
+        const guestState = await setGuest(changes);
+        if (guestState && typeof guestState === "object") renderGuest(guestState);
+      }
+      const result = await request("/bookings", { method: "POST", body: JSON.stringify({ reservationId, guest }) });
+      text(el.receiptReservation, asText(result.reservationId, reservationId));
+      text(el.receiptGuest, guest);
+      text(el.senderStatus, "Saved and waiting");
+      text(el.senderDetail, "Waiting for the guest’s reply.");
+      text(el.receiptState, "Booking created");
+      el.receiptState.dataset.state = "waiting";
+      message(el.bookingMessage, scenarioCopy || `${asText(result.reservationId, reservationId)} is in the sender's queue. Watch for the guest's copy on the right.`, "success");
+      el.reservation.value = nextReservation(reservationId);
+      el.nextAction.hidden = !offline;
+      if (offline) {
+        text(el.nextTitle, "The guest is offline.");
+        text(el.nextCopy, "Their booking is waiting here. Bring them online to continue.");
+        text(el.scenarioHint, "The next step is ready beside the guest's copy.");
+      } else if (loseAck) {
+        el.nextAction.hidden = false;
+        text(el.nextTitle, "The guest may have the copy already.");
+        text(el.nextCopy, "One acknowledgement is lost. Bring them online to let retries finish.");
+      }
+      await readState(true);
+      await readState(false);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Could not create the booking.";
+      message(el.bookingMessage, detail, "error");
+      message(el.guestMessage, "The booking could not be created. You can try again.", "error");
+    }
+  }
+
+  async function lookup(code) {
+    if (!code) return;
+    return enqueue(async () => {
+      message(el.lookupResult, "Checking this confirmation…");
+      try {
+        const result = await request(`/${encodeURIComponent(String(code).trim())}`);
+        const details = [`Found booking ${asText(result.reservationId)}.`, result.guest ? `Guest: ${String(result.guest)}.` : "", result.confirmationCode ? `Confirmation: ${String(result.confirmationCode)}.` : ""].filter(Boolean).join(" ");
+        message(el.lookupResult, details, "success");
+      } catch (error) {
+        message(el.lookupResult, error instanceof Error ? error.message : "Could not look up this confirmation.", "error");
+      }
+    });
+  }
+
+  el.form.addEventListener("submit", event => {
+    event.preventDefault();
+    enqueue(() => createBooking());
+  });
+  el.lostReceipt.addEventListener("click", () => enqueue(() => createBooking({ offline: true, loseAck: true, scenarioCopy: "Guest offline. The booking is queued, and one acknowledgement is set to go missing." })));
+  el.offline.addEventListener("click", () => enqueue(async () => {
+    try {
+      const guest = await setGuest({ online: false });
+      renderGuest(guest);
+      scenario = "offline";
+      text(el.scenarioHint, "Create a booking to see it wait for the guest.");
+      message(el.guestMessage, "Guest set offline. New deliveries will wait here.", "success");
+      await readState(false);
+    } catch (error) { message(el.guestMessage, error instanceof Error ? error.message : "Could not update guest availability.", "error"); }
+  }));
+  el.loseOne.addEventListener("click", () => enqueue(async () => {
+    try {
+      const guest = await setGuest({ dropNextAck: true });
+      renderGuest(guest);
+      scenario = "ack";
+      text(el.scenarioHint, "One acknowledgement is armed for the next delivery.");
+      message(el.guestMessage, "One acknowledgement will be lost on the next delivery.", "success");
+      await readState(false);
+    } catch (error) { message(el.guestMessage, error instanceof Error ? error.message : "Could not arm the receipt loss.", "error"); }
+  }));
+  el.onlineToggle.addEventListener("click", () => enqueue(async () => {
+    try {
+      const guest = await setGuest({ online: !Boolean(state?.guest?.online) });
+      renderGuest(guest);
+      message(el.guestMessage, `Guest set ${guest.online ? "online" : "offline"}.`, "success");
+      await readState(true);
+      await readState(false);
+    } catch (error) { message(el.guestMessage, error instanceof Error ? error.message : "Could not update guest availability.", "error"); }
+  }));
+  el.dropAck.addEventListener("click", () => enqueue(async () => {
+    try {
+      const guest = await setGuest({ dropNextAck: true });
+      renderGuest(guest);
+      message(el.guestMessage, "One acknowledgement will be lost on the next delivery.", "success");
+      await readState(false);
+    } catch (error) { message(el.guestMessage, error instanceof Error ? error.message : "Could not arm the receipt loss.", "error"); }
+  }));
+  el.bringOnline.addEventListener("click", () => enqueue(async () => {
+    try {
+      const guest = await setGuest({ online: true });
+      renderGuest(guest);
+      el.nextAction.hidden = true;
+      message(el.guestMessage, "Guest is online again. The sender can finish delivery.", "success");
+      await readState(true);
+      await readState(false);
+    } catch (error) { message(el.guestMessage, error instanceof Error ? error.message : "Could not bring the guest online.", "error"); }
+  }));
+  el.receiptCode.addEventListener("click", () => {
+    el.codeValue.value = el.receiptCodeValue.textContent;
+    lookup(el.codeValue.value);
+  });
+  el.lookupForm.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!el.lookupForm.reportValidity()) return;
+    lookup(el.codeValue.value.trim());
   });
 
-  fetchState().finally(schedulePoll);
+  async function poll() {
+    if (!document.hidden && actionCount === 0 && !pollInFlight) await serialRefresh();
+    pollTimer = window.setTimeout(poll, 1000);
+  }
+  function serialRefresh() {
+    if (pollPromise) return pollPromise;
+    pollPromise = refresh(false).finally(() => { pollPromise = null; });
+    return pollPromise;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) serialRefresh();
+  });
+
+  serialRefresh().finally(() => { pollTimer = window.setTimeout(poll, 1000); });
 })();

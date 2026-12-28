@@ -1,58 +1,56 @@
-# Acceptance and evidence
+# Acceptance and measured evidence
 
-Verified locally on 28 December 2026: Python3.12 on Mac ARM64, Linux ARM64 application/test containers, and headless Chromium. No claim of Windows-native, AMD64, physical guest-device, real messaging-provider or power-cut testing.
+Verified on 28 December 2026 using Python 3.12 on Mac ARM64, Linux ARM64 containers and headless Chromium. No independent AMD64, native Windows, physical guest or real messaging-provider result is claimed.
 
-## Automated results
+## Functional checks
 
-**29 unit/integration tests pass.** The complete Docker check also executes three protocol phases around two actual container restarts and a rendered Chromium UI workflow.
+**47 unit/integration tests passed in Docker**, plus actual container-restart protocol scenarios and Chromium desktop/mobile E2E. Coverage includes:
 
-| Requirement / failure case | Evidence | Result |
-| --- | --- | --- |
-| Five-character alphanumeric code, booking persistence and lookup | `test_creation_lookup_no_code_leak` | PASS; code absent from POST body and headers, present in guest delivery/lookup |
-| Code collision never overwrites another booking | `test_collision_regenerates_without_overwrite` | PASS with forced repeated candidate |
-| Concurrent identical bookings create one delivery; conflicts rejected | `test_concurrent_duplicates_and_conflict` | PASS; 20 concurrent submissions, exactly one creation |
-| Offline guest retains pending work; no attempt-count exhaustion | `test_offline_lost_ack_then_deduplicated_success`, backoff unit test | PASS; capped interval, no terminal attempt-count branch |
-| Lost ACK after guest commit does not duplicate inbox | Guest persistence unit test, integration sequence and container protocol phases | PASS; repeated attempts, one visible confirmation |
-| Restart restores sender work and receiver deduplication | `test_restart_recovers_pending_and_guest_dedup`, `scripts/protocol_e2e.py` | PASS; real container restarts before/after simulated ACK loss |
-| Queue startup recovery and new-booking scheduling | `test_dispatcher_recovers_queue_and_new_booking_not_blocked` | PASS |
-| Valid ACK replay stable; mismatched/negative/missing ACK rejected | ACK unit/integration tests | PASS |
-| Write failure never reports accepted creation | `test_storage_failure_no_acceptance_no_delivery` | PASS;503, no queued uncommitted delivery |
-| Pre-replace failure preserves prior snapshot | Storage fault unit test | PASS; temporary file removed |
-| Post-replace uncertainty fails closed | `test_uncertain_write_failure_fails_closed` | PASS; subsequent operations refused until reload |
-| Cancellation cannot release a lock mid-write | `test_cancelled_write_completes_before_lock_is_released` | PASS |
-| Cancelled caller cannot leave a committed booking unscheduled | `test_cancelled_caller_cannot_leave_committed_delivery_unscheduled` | PASS |
-| Async disk interface / concurrent writes | Thread identity and25 concurrent store updates | PASS |
-| Corrupt/missing state or second process | Startup rejection tests | PASS; no silent reset |
-| One-command Docker startup | `docker compose up --build -d --wait` | PASS; named volume initialized, non-root service healthy |
-| Real rendered UI | `scripts/browser_e2e.py` | PASS in Chromium; offline creation, lost ACK, one inbox entry, confirmed sender and lookup |
-| Desktop/mobile layout | Chromium1440×1100 and390×844 screenshots | PASS; no document overflow; mobile delivery records rendered as cards |
-| Rendered core text contrast | Form field, primary button and description | PASS; ratios15.25,9.38 and8.47; not a full accessibility certification |
-| JavaScript / Python static checks | `node --check`, Ruff check and format check | PASS |
+- Five-character code uniqueness, forced collisions and concurrent code reservations before group commit.
+- Twenty concurrent identical POSTs create one record; conflicting payloads return 409; creation never leaks the code through body or headers.
+- Offline delivery, lost reply, receiver deduplication and correlated ACK validation.
+- Journal sequence/CRC checks, partial-tail recovery, complete-record rejection, batching/fsync-before-apply, cancellation, write/apply failure poisoning and close/drain behavior.
+- Interrupted caller acceptance remains scheduled; startup rebuilds pending delivery work.
+- Legacy snapshot migration preserves IDs, codes, inbox and original files; incomplete/corrupt pairs and second owners fail closed.
+- Bounded summary pages and maintained aggregate counts.
+- Load-driver uncertainty before and after commit: verify identity before replay, do not repeat an existing booking, preserve raw failure counters.
+- Historical snapshot I/O fixtures remain in `tests/legacy_snapshot.py` for comparison only; they are not application persistence.
+
+## Full creation and delivery at scale
+
+| Check | Result |
+| --- | --- |
+| Distinct HTTP creations | 200,000 POSTs → 200,000 HTTP201 responses |
+| Durable guest inbox | 200,000 entries |
+| Sender acknowledgements | 200,000 ACKED; 0 pending |
+| Identity scan | 200,000 unique reservation IDs, delivery IDs and confirmation codes |
+| Wire failures / recoveries in final control | 0 / 0 |
+| Contract violations | 0 |
+| Forced termination | SIGKILL followed by startup |
+| Independent scan after restart | All 200,000 identities unique and present; five lookups matched |
+
+Default scale profile: 1 server CPU / 1 GiB, 1 generator CPU / 512 MiB, 64 concurrent clients, 32 asynchronous delivery coroutines. Full measured results and source hashes are in [optimized-results.json](optimized-results.json); methodology, baseline limitations and earlier driver failures are in [SCALING.md](SCALING.md). A successful finite workload is not an unlimited-scale or production-readiness certificate.
+
+## Browser checks
+
+A one-click guided lost-reply scenario and manual offline/online controls pass against the running Docker stack. Sender/guest state, one inbox effect, received-code lookup and next action are checked. Desktop 1440×1100 and mobile 390×844 have no document overflow; no JavaScript errors. Core rendered contrast ratios: 16.34 for input text, 9.18 for the primary action and 9.16 for introductory copy. This is not a full accessibility certification.
 
 ## Reproduce
 
 ```sh
 ./scripts/check.sh
+./scripts/load_check.sh
+./scripts/scale_check.sh
 ```
 
-The script uses a unique Compose project, a separate volume, optional test images and port18080. It cleans that test environment and preserves the normal localhost demo. Raw execution logs and desktop/mobile screenshots remain local in ignored `artifacts/`. Browser installation dependencies are not included in the application image.
+Separate projects/volumes preserve the normal demo and are removed afterward. Raw logs and screenshots remain local in ignored `artifacts/`. One normal `docker compose up --build -d --wait` starts API, simulator and UI with no additional setup.
 
-The receiver's visible inbox is the deduplicated effect. Retries are deliberately permitted on the network. No literal exactly-once packet-delivery guarantee is claimed.
+## External-delivery gates
 
-## Delivery gates
-
-- [x] Core implementation and embedded monolith complete.
-- [x] Unit, complementary integration/contract/concurrency/fault tests and real-container/browser E2E executed.
-- [x] Required README headings and explicit assumptions/limits documented.
-- [x] CES updated with confirmed implementation decisions and recovery behavior.
-- [x] Synthetic data only; employer PDF/email remain outside the repository.
-- [ ] Jorge reviews the local ignored AI_LOG.md and authorizes adding its approved version.
-- [ ] External submission/public remote, branch promotion and publication authorized and performed. None performed in this implementation turn.
-
-TIMELOG.md records the measured interval and unmeasured preparation separately; test results do not establish an exact duration for earlier untimed review.
-
-## Additional load characterization
-
-- 200,000 mixed HTTP requests completed with 32 concurrent clients, zero unexpected statuses/timeouts and no server restarts. This is small-inventory request handling, not 200,000 new inserts.
-- A 200,000-record persisted backlog recovered all queue identities, but sampled transitions took 5.63–7.05 seconds each. Processing at that volume is a confirmed performance limitation, not an accepted scalability target.
-- See [LOAD_TESTS.md](LOAD_TESTS.md) and aggregate [load-results.json](load-results.json). Functional correctness and volume suitability are separate conclusions.
+- [x] Runtime implemented, locally runnable and independently checked.
+- [x] Functional, fault, browser and requested finite-volume checks performed.
+- [x] Required README headings, assumptions, tradeoffs and measured limits documented.
+- [x] CES reflects the implemented design and known limits.
+- [x] Test traffic is synthetic/local; employer attachment/email and private context remain outside the repository.
+- [ ] Jorge reviews/authorizes inclusion of the locally ignored AI_LOG.md.
+- [ ] Branch promotion, public remote and submission authorized and performed. None done in this iteration.

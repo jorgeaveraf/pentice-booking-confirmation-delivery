@@ -1,18 +1,21 @@
 # Architecture
 
-Implemented: one FastAPI monolith serving the API, original static UI and simulated guest. Docker Compose starts one default service and a named volume. Runtime dependencies are locked; optional test/browser image stages are separate from the application.
+Implemented and functionally verified: one FastAPI monolith with a task-focused original static booking desk and local HTTP guest simulator. One owning process, named volume, POSIX ownership lock. Separate test/browser image stages keep the runtime lightweight.
 
-The sender's booking/outbox snapshot and receiver's inbox/dedup snapshot use thread-offloaded atomic JSON writes, file/directory fsync and asynchronous locks. A POSIX data-directory ownership lock rejects a second process. Failed/uncertain writes poison the store until recovery; missing/corrupt paired state fails startup. Cancellation cannot release a write lock while its disk thread runs, or leave accepted work unscheduled.
+The full-snapshot mutation path was replaced after the200k characterization. AppendJournal streams sequenced/CRC32-checked events, batches concurrent appends, fsyncs before apply/return, preserves accepted writes through cancellation, and fails closed after uncertain write/apply errors. Bookings and Guest keep constant-time identity indexes and bounded striped locks; UI pages default50/max1000 plus maintained counters. The dispatcher uses32 bounded asynchronous delivery coroutines and a native priority queue.
 
-A native priority queue rebuilds pending deliveries at startup. Fixed loopback HTTP delivery uses a stable delivery identity. The receiver commits its deduplicated inbox before a correlated positive JSON acknowledgement; offline/lost-ACK simulation returns 503. Retry delay increases to a cap, with no attempt-count limit. Exactly one observable inbox item is supported, not exactly-once packets or arbitrary external effects.
+Sender creation includes pending delivery metadata. Receiver records its deduplicated inbox before returning a correlated ACK. Retry interval is capped, count is not. Streaming replay restores pending work. Snapshot-to-journal migration preserves IDs/codes/original files and uses a durable marker to prevent partial imports from serving traffic.
+
+The UI leads with a prefilled booking beside a guest confirmation, a one-click lost-reply scenario and the next useful action. Raw identities/attempt records are in a disclosure. It makes no benchmark or production-scale claims in the user flow.
 
 ## Evidence
 
-- `app/storage.py`
+- `app/journal.py`
 - `app/domain.py`
 - `app/dispatcher.py`
+- `app/migration.py`
 - `app/main.py`
-- `Dockerfile`
-- `compose.yaml`
-- `tests/`
-- `scripts/check.sh`
+- `app/static/`
+- `tests/test_journal.py`
+- `tests/test_scaled_harness.py`
+- `scripts/scale_check.sh`
