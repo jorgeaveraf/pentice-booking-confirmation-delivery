@@ -1,0 +1,17 @@
+{
+  "bootstrap": "HEALTHY",
+  "enabled_at": 1798496701,
+  "evidence": [
+    "AGENTS.md",
+    "README.md",
+    "docs/ACCEPTANCE.md",
+    "AI_LOG.md",
+    "TIMELOG.md",
+    "docs/ARCHITECTURE.md",
+    "docs/DELIVERY_PLAN.md"
+  ],
+  "id": "84c6b42e-502d-44d0-9d5b-5732f8ab90c5",
+  "ledger_schema": 1,
+  "schema": 1,
+  "trust": "GENERATED"
+}

@@ -11,3 +11,7 @@
 - Report implemented, tested and proposed behavior separately. A Dockerfile or test plan is not proof of a successful container E2E.
 
 - User-approved topology: a monolith. Embed the lightweight HTML/CSS/JS frontend in the FastAPI repository, application, image and default Compose service. No independent frontend server/container. The simulated guest is a module/demo router with its own persisted inbox; distinguish fault simulation from real external device testing. Native asynchronous queue state is reconstructed from the persisted outbox.
+
+<!-- CES:BEGIN -->
+CES applies only when `ces activation . --json` reports READY. Otherwise ignore this section. Read only relevant `.ces/knowledge/` files: architecture, conventions, decisions, glossary, workflow, known-errors. When this task confirms a durable project change, update only its affected ledger file now; ordinary edits need no ledger work. BRAIN stays root. For substantial bounded mechanical work, resolve WORKER with `ces models resolve WORKER --repo . --json` and pass its spawn fields to native `spawn_agent`; review and validate its result. Handle tiny tasks directly.
+<!-- CES:END -->
