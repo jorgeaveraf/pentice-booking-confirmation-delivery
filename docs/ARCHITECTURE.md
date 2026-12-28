@@ -1,13 +1,13 @@
-# Proposed architecture and guarantees
+# Architecture and guarantees
 
-Status: design only, not an implemented or verified service.
+Status: implemented. Unit/integration, real-container restart and Chromium UI checks passed; evidence and limits are recorded in docs/ACCEPTANCE.md.
 
 ## Components
 
 One deployable monolith uses one FastAPI application, one image and one default Compose service:
 
 1. **Booking API** receives bookings and runs a file-backed pending-delivery dispatcher using a native Python asynchronous queue.
-2. **Embedded frontend** is plain HTML/CSS/JavaScript served by FastAPI from app/static (planned), on the same origin. No separate frontend server, build pipeline or container.
+2. **Embedded frontend** is plain HTML/CSS/JavaScript served by FastAPI from app/static, on the same origin. No separate frontend server, build pipeline or container.
 3. **Simulated guest** is a module and explicitly scoped demo router in this same project. It has a separate persisted inbox/deduplication state and simulates offline behavior and lost acknowledgements. Its logical delivery/ACK boundary is exercised through HTTP or an injected test transport; it is not a production microservice.
 
 The queue coordinates immediate work; it is not the durable source of truth. On startup the dispatcher reconstructs pending work from the file store. No Redis, Celery or external broker.
@@ -34,11 +34,11 @@ sequenceDiagram
     API-->>Client: Booking details
 ```
 
-The exact wire-level ACK endpoint/protocol will be fixed in the implementation contract. An explicit guest-to-server acknowledgement or a validated guest response are both permitted by the brief; the chosen protocol must be tested for response loss.
+Selected protocol: POST /internal/guest/deliver returns a validated JSON ACK containing the same deliveryId and reservationId and acknowledged=true, only after committing the receiver snapshot. Lost-ACK injection commits the inbox but returns HTTP 503. This tests the sender's uncertainty without performing any real external notification.
 
 ## Atomicity without a database
 
-The monolith owns a single booking JSON snapshot containing bookings, code index and outbox. A write holds an asynchronous lock, writes a temporary file, and atomically replaces the previous snapshot. Blocking disk work is delegated to a thread, not executed on the event loop. Crash durability details, including fsync, must be implemented and tested before claiming recovery guarantees.
+The monolith owns a single booking JSON snapshot containing bookings, code index and outbox. A write holds an asynchronous lock, writes a temporary file, and atomically replaces the previous snapshot. Blocking disk work is delegated to a thread, not executed on the event loop. The implementation fsyncs the temporary file and containing directory. Automated tests inject pre-replacement and post-replacement write failures; a post-replacement failure fails closed rather than serving stale memory. Tests do not simulate arbitrary hardware power loss.
 
 A separate guest snapshot owns the inbox and processed delivery IDs. The observable one-time effect is the persisted inbox item itself. It is committed with the deduplication record, before ACK. Do not model a separate irreversible external notification and claim it is atomic with a file write.
 
@@ -61,7 +61,7 @@ Eventual delivery requires eventual availability, an ACK-capable receiver and re
 
 ## API and demo boundary
 
-Planned core: POST /bookings; GET /:code; guest delivery and ACK protocol. Creation responses must not reveal the confirmation code through JSON, headers or a Location URL. Operational identifiers may be returned for observing delivery state.
+Implemented core: POST /bookings; GET /:code; guest delivery and ACK protocol. Creation responses must not reveal the confirmation code through JSON, headers or a Location URL. Operational identifiers may be returned for observing delivery state.
 
 Health/status and demo controls are scoped extras. The optional panel calls these same documented APIs and does not introduce a second implementation of delivery logic. Synthetic local data only; production authentication, external provider integration and public deployment are excluded.
 

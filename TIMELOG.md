@@ -1,6 +1,6 @@
 # TIME SPENT
 
-Status: planning/preparation only. No application implementation has started.
+Status: local implementation and end-to-end verification complete. No remote/public submission. Detailed AI log remains local pending human review.
 
 - First instrumented preparation observation: 2026-12-28T22:18:10Z (16:18:10 in Mexico City).
 - This preparation checkpoint: 2026-12-28T22:21:55+00:00.
@@ -17,3 +17,15 @@ Status: planning/preparation only. No application implementation has started.
 Monolith scope checkpoint: 2026-12-28T22:24:10+00:00. Clarification and documentation update only; no application runtime or delivery tests executed.
 
 CES initialization checkpoint: 2026-12-28T22:26:21+00:00. Existing framework initialized and repository activation verified; this is preparation work and counts toward the challenge budget.
+
+## Authorized implementation interval
+
+| Start | End/checkpoint | Activity | Evidence |
+| --- | --- | --- | --- |
+| 2026-12-28T22:32:34+00:00 | 2026-12-28T22:47:58.430405+00:00 | FastAPI monolith, durable file stores, queue/ACK protocol, frontend supervision/review, tests, Docker/browser debugging, documentation and final local review |29 unit/integration tests; isolated Docker restart and Chromium E2E checks; healthy default Compose startup |
+
+Measured elapsed implementation interval: **15 minutes 24 seconds**, including build/download waits conservatively. The earlier instrumented preparation interval was3minutes45seconds. These are measured intervals, not a reconstructed exact total: the initial brief review and some intervening scope clarification were not instrumented. Waiting between user turns is not silently counted as active work.
+
+The30-minute preparation reserve was a planning allowance, not an invented measurement. With that conservative allowance, this implementation interval remains well inside the four-hour work budget; earlier unmeasured review is explicitly not asserted to be zero. Parallel AI assistance is disclosed in the local AI log, not presented as unaided hand-written work.
+
+Result: runnable/verified local application; public repository creation, branch promotion and inclusion of the reviewed AI log are pending authorization/review, not included as completed work.

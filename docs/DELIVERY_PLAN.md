@@ -1,6 +1,6 @@
 # Pentice: qué esperan y qué proponemos entregar
 
-Estado: alcance propuesto y repositorio local preparado. La API todavía no está implementada.
+Estado: API, persistencia, entrega, simulador y panel implementados localmente. La evidencia final de ejecución se registra en ACCEPTANCE.md. No hay remoto ni publicación.
 
 ## Lectura del encargo
 
@@ -35,7 +35,7 @@ Los extras importantes son la evidencia de comportamiento y la facilidad de eval
 - HTML/CSS/JavaScript sencillo servido por la misma aplicación FastAPI. Un repositorio, una imagen, un contenedor y un origen para API y panel; sin proyecto, servidor o build frontend separado. El panel va después del núcleo funcional y sus pruebas, dentro del límite total.
 - Sin Redis, SQLite, PostgreSQL, Celery o RabbitMQ. Redis añadiría otro almacén y una dependencia que no hace falta; queda fuera por la restricción del reto.
 
-Las versiones finales y comandos exactos se fijarán y verificarán durante la implementación. No se afirma que el entorno ya ejecute el proyecto.
+Las dependencias están bloqueadas en uv.lock. Docker Compose es el único paso de arranque; README.md contiene los comandos. Las imágenes de pruebas son opcionales y no forman parte del arranque normal.
 
 ## Distribución propuesta de las cuatro horas
 

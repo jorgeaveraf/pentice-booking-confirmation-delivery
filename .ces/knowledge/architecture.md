@@ -1,8 +1,18 @@
 # Architecture
 
-Status: **design only**. The planned FastAPI monolith serves the booking API, embedded UI, and local simulated guest. A single API process owns a file-backed booking, code-index, and outbox snapshot; the guest has a separate persisted inbox and deduplication snapshot. Pending deliveries are reconstructed from the outbox after restart. Transport retries continue until a valid ACK; receiver deduplication is intended to produce one visible inbox item.
+Implemented: one FastAPI monolith serving the API, original static UI and simulated guest. Docker Compose starts one default service and a named volume. Runtime dependencies are locked; optional test/browser image stages are separate from the application.
+
+The sender's booking/outbox snapshot and receiver's inbox/dedup snapshot use thread-offloaded atomic JSON writes, file/directory fsync and asynchronous locks. A POSIX data-directory ownership lock rejects a second process. Failed/uncertain writes poison the store until recovery; missing/corrupt paired state fails startup. Cancellation cannot release a write lock while its disk thread runs, or leave accepted work unscheduled.
+
+A native priority queue rebuilds pending deliveries at startup. Fixed loopback HTTP delivery uses a stable delivery identity. The receiver commits its deduplicated inbox before a correlated positive JSON acknowledgement; offline/lost-ACK simulation returns 503. Retry delay increases to a cap, with no attempt-count limit. Exactly one observable inbox item is supported, not exactly-once packets or arbitrary external effects.
 
 ## Evidence
 
-- `README.md`
-- `docs/ARCHITECTURE.md`
+- `app/storage.py`
+- `app/domain.py`
+- `app/dispatcher.py`
+- `app/main.py`
+- `Dockerfile`
+- `compose.yaml`
+- `tests/`
+- `scripts/check.sh`

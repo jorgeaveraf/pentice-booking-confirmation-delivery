@@ -1,0 +1,13 @@
+.git
+.venv
+.ces
+__pycache__
+.pytest_cache
+.ruff_cache
+data
+artifacts
+AI_LOG.md
+.env*
+*.pdf
+*.png
+*.log

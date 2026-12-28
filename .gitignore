@@ -18,3 +18,5 @@ artifacts/
 *.png
 *.jpg
 *.zip
+# Local until Jorge reviews and authorizes inclusion
+AI_LOG.md

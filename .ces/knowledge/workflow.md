@@ -9,4 +9,6 @@ Work follows `main` → `dev` → `feature/booking-confirmation-delivery`; merge
 - `docs/ACCEPTANCE.md`
 - `README.md`
 
-CES is initialized and active in this local repository. Its ledgers capture confirmed decisions and implementation results as work proceeds; current application architecture is still a proposal, not a working service.
+CES is initialized and active in this local repository. Its ledgers capture confirmed decisions and implementation results as work proceeds; application implementation is local; retain executable acceptance evidence and do not claim public submission until authorized. AI_LOG.md remains ignored until human review.
+
+Verification: scripts/check.sh creates a separate Compose project/volume and cleans it after unit/integration, two container-restart phases and Chromium UI checks. Default localhost demo state is not test state.
