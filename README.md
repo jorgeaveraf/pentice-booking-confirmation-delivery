@@ -35,9 +35,11 @@ If the port is occupied: `PORT=8080 docker compose up --build -d --wait`.
 
 ### Try the case that matters
 
-Click **Test a lost reply**. A prefilled synthetic reservation is created with the guest offline and one guest reply set to go missing. Then click **Bring guest online**.
+Start with **Send confirmation**, directly beneath the prefilled fields. This normal run uses an online sample guest. The guest’s actual saved confirmation appears alongside the booking, with Saved → Delivered → Confirmed progress.
 
-While the guest is known to be offline, the booking waits without consuming delivery attempts. Bringing the guest online resumes it immediately. The guest's confirmation appears while the sender is still waiting for a reply. A retry obtains that reply without adding another guest copy. Click the received code to resolve the booking. Sender attempts and delivery identities are available under **Technical record**; they do not compete with the next useful action.
+Then click **Try an interrupted delivery**. A prefilled synthetic reservation is created with the guest offline and one guest reply set to go missing. Then click **Reconnect the guest**.
+
+While the guest is known to be offline, the booking waits without consuming delivery attempts. Bringing the guest online resumes it immediately. The guest's confirmation appears while the sender is still waiting for a reply. A retry obtains that reply without adding another guest copy. Click the received code to resolve the booking. Sender attempts and delivery identities are available under **Behind the delivery**; they do not compete with the next useful action.
 
 **Service connection and guest availability are separate.** If the actual backend stops, the page preserves the draft, disables mutations and spaces its connection checks up to 15 seconds apart. It reconnects automatically when the service returns. These connection checks are not delivery attempts.
 
@@ -102,4 +104,4 @@ The detailed `AI_LOG.md` remains **local and ignored pending Jorge's review**. A
 
 [TIMELOG.md](TIMELOG.md) records measured intervals separately from earlier untimed preparation. Planning, AI assistance, debugging, verification and documentation all count toward the four-hour cap. No remote, public publication or branch promotion has been performed.
 
-[Architecture](docs/ARCHITECTURE.md) · [Acceptance](docs/ACCEPTANCE.md) · [Load methodology](docs/SCALING.md) · [Delivery scope](docs/DELIVERY_PLAN.md)
+[Visual and usability review](docs/UX_REVIEW.md) · [Architecture](docs/ARCHITECTURE.md) · [Acceptance](docs/ACCEPTANCE.md) · [Load methodology](docs/SCALING.md) · [Delivery scope](docs/DELIVERY_PLAN.md)

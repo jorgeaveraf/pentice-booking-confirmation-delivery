@@ -1,0 +1,147 @@
+{
+  "result": "PASS",
+  "checks": [
+    "fresh view leads with online primary action",
+    "keyboard can reach primary action",
+    "saved, received and confirmed progress",
+    "guest receipt and confirmation-code lookup",
+    "offline delivery holds at zero attempts",
+    "lost ACK retries while preserving one inbox item",
+    "reset clears focus without deleting history",
+    "service alert hidden while connected",
+    "320px, 390px and desktop layout without horizontal overflow",
+    "primary action visible in each viewport",
+    "core text contrast at least 4.5:1",
+    "no stale setup status or JavaScript errors"
+  ],
+  "contrast": {
+    "fresh": [
+      {
+        "selector": "#page-title",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".desk-note",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "label[for=\"reservation-id\"]",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#reservation-id",
+        "ratio": 15.78150426759701
+      },
+      {
+        "selector": "#create-booking",
+        "ratio": 5.626596898728233
+      },
+      {
+        "selector": "#sender-status",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-detail",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "#receipt-state",
+        "ratio": 5.220290160356295
+      },
+      {
+        "selector": ".guest-empty h2",
+        "ratio": 13.120783936303683
+      },
+      {
+        "selector": ".guest-empty p",
+        "ratio": 5.220290160356295
+      },
+      {
+        "selector": "#try-lost-receipt",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".simulation-controls > summary",
+        "ratio": 14.213713003425552
+      }
+    ],
+    "receipt": [
+      {
+        "selector": "#page-title",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".desk-note",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "label[for=\"reservation-id\"]",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#reservation-id",
+        "ratio": 15.78150426759701
+      },
+      {
+        "selector": "#create-booking",
+        "ratio": 7.737833446694504
+      },
+      {
+        "selector": "#sender-status",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-detail",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "#receipt-state",
+        "ratio": 6.218806578877543
+      },
+      {
+        "selector": ".receipt h2",
+        "ratio": 15.78150426759701
+      },
+      {
+        "selector": ".receipt-subheading",
+        "ratio": 6.278895517501093
+      },
+      {
+        "selector": ".receipt-data dt",
+        "ratio": 6.278895517501093
+      },
+      {
+        "selector": "#receipt-confirmation-code",
+        "ratio": 5.626596898728233
+      },
+      {
+        "selector": "#try-lost-receipt",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".simulation-controls > summary",
+        "ratio": 14.213713003425552
+      }
+    ]
+  },
+  "screenshots": [
+    "desktop-fresh.png",
+    "desktop-confirmed.png",
+    "mobile-320.png",
+    "mobile-390.png",
+    "desktop-final.png"
+  ],
+  "actual_backend_outage": {
+    "result": "PASS",
+    "actual_docker_backend_stop_restart": true,
+    "poll_attempts_during_6_5_second_outage": 3,
+    "actions_disabled_while_disconnected": true,
+    "draft_preserved": true,
+    "automatic_reconnection": true
+  },
+  "ui_source_sha256": {
+    "app/static/index.html": "48cba398b818c3d2d46cb10df0b53164854e5ef0404d1881dbeb50fd34cc2846",
+    "app/static/style.css": "8a3bd03a2f3dde97565e4d4ea57256b61a309edded3632aba80c8f0d47f337be",
+    "app/static/app.js": "cd38cc313c4cca477cb86e6a9c666f54f4750e2c8e097d098001fc2bbc288ab7"
+  }
+}

@@ -55,3 +55,11 @@ Only the ordinary localhost demo remains running. Load projects/volumes were rem
 | 2026-12-29T00:24:03Z | 2026-12-29T00:38:06.082619+00:00 | Shared availability gate and parked backlog, preserved attempts, immediate/fallback resumption; asymmetric booking desk and guest ticket; real backend stop/restart with preserved draft;50Docker tests and Chromium desktop/mobile E2E;200koffline creations at zero attempts, complete resumed delivery and forced-restart identity scan; documentation and final localhost check |
 
 Some initial setup in this turn preceded00:24:03Z and was not instrumented; it is additional unmeasured work, not zero. This interval conservatively includes all benchmark/build waits and overlapping auxiliary work. Earlier measured intervals and untimed preparation remain disclosed above. Only the ordinary localhost demo remains running; isolated test projects/volumes were removed. No publication, remote or branch promotion.
+
+## Brand and first-use usability correction
+
+| First instrumented checkpoint | End/checkpoint | Scope and measured checks |
+| --- | --- | --- |
+| 2026-12-29T21:40:55Z | 2026-12-29T21:53:57.621793+00:00 | Inspected public Pentice identity and current UI; replaced invented monogram/dark palette with attributed public mark and local licensed fonts; moved primary action into prefilled form; separated normal/interrupted scenarios; actual receiver-only confirmation, accessible progress and prominent backend outage alert;50Docker tests plus actual restart/Chromium E2E, mobile/keyboard/contrast checks and real backend stop/restart; normal localhost refreshed with exact persisted data comparison |
+
+This interval includes build/test waits and bounded worker assistance without double-counting parallel time. Initial screenshot reading and setup immediately before the instrumented checkpoint were not timed and are not asserted to be zero. The first new E2E test had an obsolete selector; it was corrected and the full suite passed afterward. No backend delivery/storage change, new200kbenchmark, remote, publication or branch promotion in this iteration. The previous scale evidence remains the separately measured result recorded above. Only the regular localhost demo remains running.

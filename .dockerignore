@@ -11,3 +11,5 @@ AI_LOG.md
 *.pdf
 *.png
 *.log
+
+!app/static/assets/pentice-mark.png

@@ -29,6 +29,7 @@ with sync_playwright() as p:
     subprocess.run(command + ["stop", "booking"], env=env, check=True, stdout=subprocess.DEVNULL)
     stopped = time.monotonic()
     expect(page.locator("#system-state")).to_contain_text("offline", timeout=10000)
+    expect(page.locator("#service-alert")).to_be_visible()
     expect(page.locator("#create-booking")).to_be_disabled()
     expect(page.locator("#online-toggle")).to_be_disabled()
     page.wait_for_timeout(6500)
@@ -39,6 +40,7 @@ with sync_playwright() as p:
         command + ["up", "-d", "--wait", "booking"], env=env, check=True, stdout=subprocess.DEVNULL
     )
     expect(page.locator("#system-state")).to_contain_text("Connected", timeout=25000)
+    expect(page.locator("#service-alert")).to_be_hidden()
     expect(page.locator("#create-booking")).to_be_enabled()
     assert page.locator("#guest-address").input_value() == "draft@example.test"
     page.screenshot(path="artifacts/ui-reconnected.png", full_page=True)
