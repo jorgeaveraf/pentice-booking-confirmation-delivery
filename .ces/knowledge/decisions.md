@@ -24,3 +24,8 @@
 - Measure200k distinct HTTP creations through actual guest persistence and ACK, independently scan identities and verify after forced termination/restart. Keep seeded operation probes separate from full end-to-end measurements.
 - Preserve raw benchmark transport failures and reconcile by reservation identity. Client idle expiry is shorter than server expiry; do not pretend a recovered wire error was a zero-error run.
 - Replace the generic dashboard with a prefilled booking/guest-copy workbench and guided scenario. README performance figures must be generated from verified measurements, with explicit workload/resource limits.
+
+## Known availability and service connection
+
+- Do not consume delivery attempts while the local guest is known offline. Park pending identities, preserve historic counters and resume on the online signal or one shared fallback eligibility check. Do not disable retries for unknown failures or lost ACKs.
+- Keep guest availability distinct from backend reachability. Backend outage disables mutations and spaces connection checks while preserving the draft. Validate by stopping the actual isolated container, not only intercepting browser traffic.

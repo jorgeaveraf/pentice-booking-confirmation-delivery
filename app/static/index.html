@@ -11,115 +11,73 @@
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="#top" aria-label="Pentice booking desk">
-        <span class="brand-mark" aria-hidden="true">p</span><span>Pentice</span>
-      </a>
-      <div class="header-note"><span class="local-mark" aria-hidden="true"></span><span>Local demo · messages stay here</span><span class="system-state" id="system-state" role="status">Connecting…</span></div>
+      <a class="brand" href="#top" aria-label="Pentice booking desk"><span class="brand-glyph" aria-hidden="true">P</span><span>Pentice</span><span class="brand-divider">/</span><span class="brand-context">Booking desk</span></a>
+      <div class="connection"><span class="connection-dot" aria-hidden="true"></span><span>Booking service</span><span class="system-state" id="system-state" role="status">Connecting…</span></div>
     </header>
 
     <main id="top">
-      <section class="intro" aria-labelledby="page-title">
-        <div>
-          <p class="overline">BOOKING DESK</p>
-          <h1 id="page-title">Send a booking confirmation</h1>
-          <p class="intro-copy">See what happens when a guest is offline or their reply gets lost.</p>
-        </div>
-        <p class="sample-note">Using a sample guest<br><strong>guest@example.test</strong></p>
+      <section class="desk-heading" aria-labelledby="page-title">
+        <div><h1 id="page-title">Booking dispatch</h1></div>
+        <p class="desk-note">Use a sample reservation, or enter your own.</p>
       </section>
 
-      <section class="scenario-bar" aria-label="Try a delivery situation">
-        <span class="scenario-prompt">Try a situation</span>
-        <button class="scenario-button" id="try-lost-receipt" type="button">Show me the tricky case</button>
+      <section class="dispatch-tools" aria-label="Booking tools">
+        <button class="primary-button" id="create-booking" type="submit" form="booking-form">Create booking</button>
+        <span class="tool-separator" aria-hidden="true"></span>
+        <button class="scenario-button" id="try-lost-receipt" type="button">Test a lost reply</button>
+        <span class="scenario-caption"><span class="synthetic-dot" aria-hidden="true"></span>Synthetic guest</span>
+        <span class="scenario-hint" id="scenario-hint"></span>
         <button hidden class="scenario-link" id="guest-offline" type="button">Guest offline</button>
         <button hidden class="scenario-link" id="lose-one-receipt" type="button">Drop next reply</button>
-        <span class="scenario-hint" id="scenario-hint">One click creates a sample booking with an offline guest and a lost reply.</span>
       </section>
 
-      <section class="workbench" aria-label="Current booking and guest receipt">
-        <div class="booking-side">
-          <div class="section-kicker"><span class="small-mark" aria-hidden="true">A</span><span>THE BOOKING</span></div>
-          <h2>Start with the reservation</h2>
-          <p class="section-copy">These sample details go to the local guest simulator, never to an email service.</p>
-
+      <section class="dispatch-layout" aria-label="Selected booking">
+        <section class="booking-panel" aria-labelledby="booking-title">
+          <div class="panel-heading"><h2 id="booking-title">New reservation</h2></div>
           <form id="booking-form" class="booking-form">
             <label for="reservation-id">Reservation ID</label>
             <input id="reservation-id" name="reservationId" value="R-DEMO-001" autocomplete="off" required maxlength="80">
             <label for="guest-address">Guest email</label>
             <input id="guest-address" name="guest" type="email" value="guest@example.test" autocomplete="email" required maxlength="254">
-            <button class="primary-button" id="create-booking" type="submit">Create booking</button>
-            <p class="form-message" id="booking-message" role="status" aria-live="polite">Ready when you are.</p>
+            <p class="form-message" id="booking-message" role="status" aria-live="polite">Ready to create a local booking.</p>
           </form>
+          <div class="sender-status-line" aria-live="polite"><span class="sender-caption">DELIVERY</span><strong class="sender-status" id="sender-status">Waiting for a booking</strong><span class="sender-detail" id="sender-detail">No booking has been saved.</span></div>
+        </section>
 
-          <div class="sender-line" aria-live="polite">
-            <span class="sender-label">SENDER</span>
-            <span class="sender-status" id="sender-status">Waiting for a booking</span>
-            <span class="sender-detail" id="sender-detail">No confirmation has been sent.</span>
-          </div>
-        </div>
-
-        <div class="receipt-side">
-          <div class="receipt-topline"><div class="section-kicker"><span class="small-mark receipt-mark" aria-hidden="true">B</span><span>THE GUEST'S COPY</span></div><span class="receipt-state" id="receipt-state">No receipt yet</span></div>
+        <section class="guest-panel" aria-labelledby="guest-copy-title">
+          <div class="ticket-meta"><span class="ticket-label" id="guest-copy-title">GUEST COPY</span><span class="receipt-state" id="receipt-state">No receipt yet</span></div>
           <article class="receipt" aria-label="Guest booking confirmation">
-            <div class="receipt-brand"><span class="receipt-brand-mark" aria-hidden="true">p</span><span>Your booking</span></div>
-            <p class="receipt-heading">Booking confirmation</p>
-            <p class="receipt-subheading" id="receipt-intro">When the guest receives it, their confirmation will appear here.</p>
-            <div class="receipt-rule"></div>
+            <div class="ticket-head"><span class="ticket-brand">PENTICE <span>· BOOKING RECORD</span></span><span class="ticket-stamp" aria-hidden="true">P</span></div>
+            <div class="ticket-title-row"><div><p class="ticket-overline">RESERVATION RECORD</p><h2>Booking confirmation</h2></div><span class="ticket-notch" aria-hidden="true"></span></div>
+            <p class="receipt-subheading" id="receipt-intro">A guest copy will appear here once received.</p>
+            <div class="ticket-rule"></div>
             <div class="receipt-row"><span>Reservation</span><strong id="receipt-reservation">R-DEMO-001</strong></div>
-            <div class="receipt-row"><span>Sent to</span><strong id="receipt-guest">guest@example.test</strong></div>
-            <div class="receipt-code-wrap" id="receipt-code-wrap" hidden>
-              <span>Confirmation code</span>
-              <button type="button" class="receipt-code" id="receipt-code" aria-label="Look up this confirmation"><span class="mono confirmation-code" id="receipt-confirmation-code">—</span><span class="code-action">Check booking ↗</span></button>
-            </div>
-            <p class="receipt-foot" id="receipt-foot">The code appears only after this confirmation is saved for the guest.</p>
+            <div class="receipt-row"><span>Guest</span><strong id="receipt-guest">guest@example.test</strong></div>
+            <div class="receipt-code-wrap" id="receipt-code-wrap" hidden><span>Confirmation code</span><button type="button" class="receipt-code" id="receipt-code" aria-label="Look up this confirmation"><span class="mono confirmation-code" id="receipt-confirmation-code">—</span><span class="code-action">Look up ↗</span></button></div>
+            <p class="receipt-foot" id="receipt-foot">No confirmation code until the guest receives the booking.</p>
           </article>
-          <details class="manual-lookup"><summary>Look up a different code</summary>
-          <form id="lookup-form" class="lookup-form">
-            <label for="confirmation-code">Have a confirmation code?</label>
-            <div class="lookup-row"><input id="confirmation-code" name="code" autocomplete="off" placeholder="Enter code" maxlength="32" required><button class="lookup-button" type="submit">Look up</button></div>
-          </form>
-          </details>
-          <div class="next-action" id="next-action" hidden>
-            <div><strong id="next-action-title">The guest is offline.</strong><span id="next-action-copy">Their confirmation is waiting. Bring them online to continue.</span></div>
-            <button class="secondary-button" id="bring-online" type="button">Bring guest online</button>
-          </div>
+          <div class="next-action" id="next-action" hidden><div><strong id="next-action-title">Waiting for the guest</strong><span id="next-action-copy"></span></div><button class="secondary-button" id="bring-online" type="button">Bring guest online</button></div>
           <p class="lookup-result" id="lookup-result" role="status" aria-live="polite"></p>
-        </div>
+          <details class="manual-lookup"><summary>Look up another code</summary><form id="lookup-form" class="lookup-form"><label for="confirmation-code">Confirmation code</label><div class="lookup-row"><input id="confirmation-code" name="code" autocomplete="off" placeholder="Enter code" maxlength="32" required><button class="lookup-button" type="submit">Look up</button></div></form></details>
+        </section>
       </section>
 
-      <section class="guest-status" aria-label="Guest simulator controls">
-        <div class="guest-status-copy"><span class="status-light" id="guest-light" aria-hidden="true"></span><div><strong id="metric-guest">Checking guest</strong><span id="online-help">The guest is a local simulation.</span></div></div>
-        <div class="guest-actions">
-          <button class="switch" id="online-toggle" type="button" role="switch" aria-checked="false" aria-label="Guest is online" disabled><span class="switch-track" aria-hidden="true"></span><span class="switch-text">Guest online</span></button>
-          <button class="fault-button" id="drop-ack" type="button" aria-pressed="false" disabled>Drop next reply</button>
-        </div>
+      <section class="guest-controls" aria-label="Guest simulator">
+        <div class="guest-state"><span class="status-light" id="guest-light" aria-hidden="true"></span><div><strong id="metric-guest">Checking guest</strong><span id="online-help">Guest availability</span></div></div>
+        <div class="guest-actions"><span class="guest-control-label">GUEST AVAILABILITY</span><button class="switch" id="online-toggle" type="button" role="switch" aria-checked="false" aria-label="Guest is online" disabled><span class="switch-track" aria-hidden="true"></span><span class="switch-text">Guest online</span></button><button class="fault-button" id="drop-ack" type="button" aria-pressed="false" disabled>Drop next reply</button></div>
         <span class="guest-message" id="guest-message" role="status" aria-live="polite">Connecting to the guest simulator…</span>
       </section>
 
       <details class="delivery-details" id="delivery-details">
-        <summary>How this booking moved <span class="details-summary-note">Sender status, delivery attempts and recent bookings</span></summary>
-        <div class="details-content">
-          <div class="explanation"><strong>What “waiting” means</strong><p>The sender has not received an acknowledgement yet. The guest may already have a copy; repeated delivery is deduplicated in this simulator, so the inbox shows one receipt.</p></div>
-          <div class="detail-heading"><div><p class="overline">SENDER RECORD</p><h3>Current delivery</h3></div><span class="updated-at" id="updated-at">Waiting for first update</span></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">Reservation</th><th scope="col">Guest</th><th scope="col">Status</th><th scope="col">Attempts</th><th scope="col">Next retry</th></tr></thead>
-              <tbody id="booking-rows"><tr class="empty-row"><td colspan="5">Create a booking to see its delivery record.</td></tr></tbody>
-            </table>
-          </div>
-          <details class="recent-details">
-            <summary>Recent bookings <span id="recent-count">—</span></summary>
-            <ul class="recent-list" id="recent-list"><li>No bookings to show yet.</li></ul>
-          </details>
-          <details class="technical-details">
-            <summary>Delivery identities and guest inbox</summary>
-            <p class="technical-copy">Identifiers are shown here for review. They are not needed to use the demo.</p>
-            <ul class="inbox-list" id="inbox-list"><li class="empty-state">No confirmations received yet.</li></ul>
-          </details>
+        <summary>Technical record <span class="details-summary-note">Delivery attempts, recent bookings and inbox</span></summary>
+        <div class="details-content"><div class="detail-heading"><div><h3>Selected delivery</h3></div><span class="updated-at" id="updated-at">Waiting for first update</span></div>
+          <div class="table-wrap"><table><thead><tr><th scope="col">Reservation</th><th scope="col">Guest</th><th scope="col">Status</th><th scope="col">Attempts</th><th scope="col">Next retry</th></tr></thead><tbody id="booking-rows"><tr class="empty-row"><td colspan="5">Create a booking to see its delivery record.</td></tr></tbody></table></div>
+          <details class="recent-details"><summary>Recent bookings <span id="recent-count">—</span></summary><ul class="recent-list" id="recent-list"><li>No bookings to show yet.</li></ul></details>
+          <details class="technical-details"><summary>Guest inbox and delivery identities</summary><p class="technical-copy">Local simulator records for inspection.</p><ul class="inbox-list" id="inbox-list"><li class="empty-state">No confirmations received yet.</li></ul></details>
         </div>
       </details>
     </main>
-
-    <footer><span>PENTICE · LOCAL SIMULATION</span><span>Local simulator only. No email is sent.</span></footer>
+    <footer><span>PENTICE / LOCAL SIMULATION</span><span>Local only · no email is sent</span></footer>
   </div>
 </body>
 </html>

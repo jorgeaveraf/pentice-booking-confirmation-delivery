@@ -8,6 +8,8 @@ Sender creation includes pending delivery metadata. Receiver records its dedupli
 
 The UI leads with a prefilled booking beside a guest confirmation, a one-click lost-reply scenario and the next useful action. Raw identities/attempt records are in a disclosure. It makes no benchmark or production-scale claims in the user flow.
 
+Known-offline guest work is parked before attempt persistence or HTTP transmission. A shared five-second eligibility watcher provides fallback resumption; durable online controls wake immediately. Unknown online transport failures still retry indefinitely. Restart restores pending records and the persisted pause. UI backend disconnection is separate: disable mutations, preserve drafts and back off connection polling up to15seconds. The desk pairs an asymmetric dark reservation workspace with an ivory guest ticket; technical counters stay in a disclosure.
+
 ## Evidence
 
 - `app/journal.py`

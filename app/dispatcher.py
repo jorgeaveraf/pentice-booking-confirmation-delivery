@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 
 
 class Dispatcher:
-    def __init__(self, bookings, client, base=1.0, cap=30.0, workers=32):
+    def __init__(self, bookings, client, base=1.0, cap=30.0, workers=32, available=None):
         self.bookings = bookings
         self.client = client
         self.base = base
@@ -21,6 +21,35 @@ class Dispatcher:
         self.wake = asyncio.Event()
         self.tasks = []
         self.task = None
+        self.available = available
+        self.parked = set()
+        self.availability_event = asyncio.Event()
+        self.probe_interval = max(0.01, min(5.0, cap))
+
+    def is_available(self):
+        return self.available is None or self.available()
+
+    def notify_availability(self):
+        if self.is_available():
+            parked, self.parked = self.parked, set()
+            for identity in parked:
+                self.enqueue(identity)
+        self.availability_event.set()
+        self.wake.set()
+
+    async def watch_availability(self):
+        # One shared recheck, not one failed delivery per queued booking. Pending
+        # records remain durable. The periodic fallback also recovers a missed signal.
+        while True:
+            try:
+                await asyncio.wait_for(self.availability_event.wait(), self.probe_interval)
+            except TimeoutError:
+                pass
+            self.availability_event.clear()
+            if self.is_available() and self.parked:
+                parked, self.parked = self.parked, set()
+                for identity in parked:
+                    self.enqueue(identity)
 
     async def start(self):
         for identity in self.bookings.pending:
@@ -31,8 +60,15 @@ class Dispatcher:
             for n in range(self.worker_count)
         ]
         self.task = self.tasks[0]
+        if self.available is not None:
+            self.tasks.append(
+                asyncio.create_task(self.watch_availability(), name="guest-availability")
+            )
 
     def enqueue(self, delivery_id, due=0):
+        if not self.is_available():
+            self.parked.add(delivery_id)
+            return
         if delivery_id not in self.queued:
             self.queued.add(delivery_id)
             self.queue.put_nowait((due, delivery_id))
@@ -52,6 +88,10 @@ class Dispatcher:
         while True:
             due, identity = await self.queue.get()
             try:
+                if not self.is_available():
+                    self.queued.discard(identity)
+                    self.parked.add(identity)
+                    continue
                 self.wake.clear()
                 delay = due - time.time()
                 if delay > 0:
@@ -76,6 +116,9 @@ class Dispatcher:
     async def deliver_once(self, identity):
         record = await self.bookings.get(identity)
         if not record or record["status"] == "ACKED":
+            return
+        if not self.is_available():
+            self.parked.add(identity)
             return
         due = time.time() + retry_delay(record["attempts"] + 1, self.base, self.cap)
         record = await self.bookings.attempt(identity, due)

@@ -1,6 +1,6 @@
 # Booking Confirmation Delivery
 
-A booking API that saves the confirmation before delivery, retries when the guest is offline, and keeps one visible guest copy when the reply is lost.
+A booking API that saves the confirmation before delivery, waits when the guest is known to be offline, and keeps one visible guest copy when the reply is lost.
 
 **Python 3.12 · FastAPI · one Docker service · no database · no real messages sent**
 
@@ -10,11 +10,13 @@ A booking API that saves the confirmation before delivery, retries when the gues
 | ---: | ---: | ---: | ---: | ---: |
 | **200,000** | **200,000** | **200,000** | **0** | **0** |
 
-**631.2 seconds end-to-end**, including recipient verification, on a **1-CPU / 1-GiB server profile** with 64 concurrent clients. The run accepted every new booking with HTTP 201 and needed no replay or reconciliation. After a forced process stop, an independent scan again verified all 200,000 persisted identities and their lookups. **47 tests** and real Chromium desktop/mobile workflows also pass.
+**631.2 seconds end-to-end**, including recipient verification, on a **1-CPU / 1-GiB server profile** with 64 concurrent clients. This recorded control run predates the offline-pause refinement. It accepted every new booking with HTTP 201 and needed no replay or reconciliation. After a forced process stop, an independent scan again verified all 200,000 persisted identities and their lookups. **50 tests** and real Chromium desktop/mobile workflows also pass.
 
 ![Measured cost of a delivery attempt with a 200,000-record backlog](docs/benchmark.svg)
 
 The chart compares a sampled state transition: **6,512 ms → 9.12 ms**. It does **not** imply the same multiplier in total HTTP throughput. Workload definitions, resource caps, the earlier driver failures and aggregate evidence are in [SCALING.md](docs/SCALING.md) and [optimized-results.json](docs/optimized-results.json).
+
+**Offline backlog regression:** a separate run created all **200,000 bookings while the guest was offline**. Every record had **0 attempts**, all remained parked, and the counters stayed frozen during the additional observation window. Reconnecting delivered all 200,000 unique guest copies and ACKs, with zero transport errors. A forced restart preserved them all. [Recorded evidence](docs/offline-results.json).
 
 
 ## HOW TO RUN
@@ -33,9 +35,11 @@ If the port is occupied: `PORT=8080 docker compose up --build -d --wait`.
 
 ### Try the case that matters
 
-Click **Show me the tricky case**. A prefilled synthetic reservation is created with the guest offline and one guest reply set to go missing. Then click **Bring guest online**.
+Click **Test a lost reply**. A prefilled synthetic reservation is created with the guest offline and one guest reply set to go missing. Then click **Bring guest online**.
 
-The guest's confirmation appears while the sender is still waiting for a reply. A retry obtains that reply without adding another guest copy. Click the received code to resolve the booking. Sender attempts and delivery identities are available under **How this booking moved**; they do not compete with the next useful action.
+While the guest is known to be offline, the booking waits without consuming delivery attempts. Bringing the guest online resumes it immediately. The guest's confirmation appears while the sender is still waiting for a reply. A retry obtains that reply without adding another guest copy. Click the received code to resolve the booking. Sender attempts and delivery identities are available under **Technical record**; they do not compete with the next useful action.
+
+**Service connection and guest availability are separate.** If the actual backend stops, the page preserves the draft, disables mutations and spaces its connection checks up to 15 seconds apart. It reconnects automatically when the service returns. These connection checks are not delivery attempts.
 
 ### Verification commands
 
@@ -44,6 +48,7 @@ The guest's confirmation appears while the sender is still waiting for a reply. 
 | `./scripts/check.sh` | Unit/integration tests, restart recovery, lost reply, and a real Chromium walkthrough in desktop/mobile sizes. |
 | `./scripts/load_check.sh` | Isolated seeded-backlog probe and mixed HTTP workload. The probe samples durable transitions; removing queue entries is not bulk delivery. |
 | `./scripts/scale_check.sh` | Creates 200,000 **distinct** bookings over HTTP, waits for their durable guest copies and ACKs, scans identities for duplicates, then force-stops/restarts the server and verifies persisted results again. |
+| `OFFLINE_FIRST=1 ./scripts/scale_check.sh` | Creates the backlog with the guest offline, checks every booking has zero attempts, checks the counter remains frozen, reconnects the guest and runs the same delivery/restart checks. |
 
 Load checks are optional and can take several minutes. They use separate Compose projects, resource limits and volumes, then clean those test environments; the ordinary demo is preserved. `SCALE_COUNT=1000 ./scripts/scale_check.sh` is a smaller smoke run, not evidence of the 200,000-record target. Details and measured hardware limits live in [SCALING.md](docs/SCALING.md).
 
@@ -80,7 +85,7 @@ The API and guest are modules of **one monolith**, not separate production servi
 - **One visible effect:** packets can repeat. The stable delivery ID deduplicates the receiver inbox. No exactly-once packet reception or arbitrary external side-effect guarantee is claimed.
 - **Recovery:** streaming replay restores indexes and pending work. Only an unterminated final journal tail can be discarded as uncommitted; invalid complete entries fail closed. Write/apply failures poison the store instead of serving stale state. First-version snapshot files migrate automatically, preserving IDs/codes and the original files.
 - **Ownership:** one Uvicorn process owns the data directory, enforced by a lock. Several asynchronous delivery workers do not mean several file-owning processes. No horizontal scaling guarantee.
-- **Eventual availability:** the server, storage and guest must eventually work and a reply must eventually arrive. Retry intervals grow from 1 second to a capped 30 seconds; the number of attempts is not capped.
+- **Eventual availability:** the server, storage and guest must eventually work and a reply must eventually arrive. Known guest unavailability parks pending work without new HTTP attempts or journal writes. One shared eligibility check runs at most every 5 seconds; an explicit online change wakes work immediately. Unknown transport failures or lost replies still retry from 1 second to a capped 30 seconds, without a maximum attempt count. A real provider would need its own trustworthy availability signal; this demo knows the simulator's state directly.
 - **Scope:** synthetic local data only. Compose binds the service to localhost. Demo controls, confirmation lookup and summary endpoints intentionally have no production authentication.
 
 ## NOT BUILT

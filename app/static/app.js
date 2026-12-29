@@ -56,6 +56,10 @@
   let lastGuestSignature = "";
   let queue = Promise.resolve();
   let scenario = "";
+  let backendAvailable = false;
+  let pollDelay = 1000;
+  let suggestedIdPrepared = false;
+  let reservationEdited = false;
 
   function text(node, value) {
     if (node && node.textContent !== String(value ?? "")) node.textContent = String(value ?? "");
@@ -90,13 +94,14 @@
     else delete el.system.dataset.state;
   }
   function setBusy(busy) {
-    el.create.disabled = busy;
-    el.onlineToggle.disabled = busy || !state?.guest;
-    el.dropAck.disabled = busy || !state?.guest || Boolean(state?.guest?.dropNextAck);
-    el.lostReceipt.disabled = busy;
-    el.offline.disabled = busy;
-    el.loseOne.disabled = busy;
-    el.bringOnline.disabled = busy;
+    const unavailable = !backendAvailable;
+    el.create.disabled = busy || unavailable;
+    el.onlineToggle.disabled = busy || unavailable || !state?.guest;
+    el.dropAck.disabled = busy || unavailable || !state?.guest || Boolean(state?.guest?.dropNextAck);
+    el.lostReceipt.disabled = busy || unavailable;
+    el.offline.disabled = busy || unavailable;
+    el.loseOne.disabled = busy || unavailable;
+    el.bringOnline.disabled = busy || unavailable;
   }
   function enqueue(task) {
     actionCount += 1;
@@ -162,31 +167,33 @@
     text(el.receiptGuest, record?.guest || el.guestAddress.value.trim() || "guest@example.test");
     const status = String(record?.status || "").toUpperCase();
     if (record) {
-      text(el.senderStatus, acked(record) ? "Confirmed" : inbox.some(item => item.reservationId === reservation) ? "Waiting for the guest’s reply" : state?.guest?.online ? "Sending confirmation" : "Waiting for the guest");
-      const attempts = countText(record.attempts);
+      el.bringOnline.hidden = false;
+      const received = inbox.some(item => item.reservationId === reservation);
+      text(el.senderStatus, acked(record) ? "Confirmed" : !state?.guest?.online ? "Waiting for guest to reconnect" : received ? "Guest received it · waiting for reply" : "Waiting for guest receipt");
       if (acked(record) && el.bookingMessage.dataset.kind !== 'error') {
         message(el.bookingMessage, `${record.reservationId} reached the guest. You can create the next booking.`, 'success');
-        text(el.scenarioHint, 'The guest has one saved confirmation, even after repeated attempts.');
         text(document.getElementById('create-booking'), 'Create next booking');
       }
-      text(el.senderDetail, acked(record) ? `Guest confirmed receipt after ${attempts} ${attempts === "1" ? "attempt" : "attempts"}.` : `Saved safely. Waiting for the guest’s reply · ${attempts} ${attempts === "1" ? "attempt" : "attempts"} so far.`);
-      text(el.receiptState, inbox.some(item => item.reservationId === reservation) ? "Received by guest" : (status === "PENDING" || status ? "On its way" : "Booking created"));
-      el.receiptState.dataset.state = inbox.some(item => item.reservationId === reservation) ? "received" : "waiting";
-      text(el.receiptIntro, inbox.some(item => item.reservationId === reservation) ? "The guest has this confirmation in their inbox." : "The guest has not received this confirmation yet.");
+      text(el.senderDetail, acked(record) ? "Guest confirmed the booking." : !state?.guest?.online ? "Saved. Waiting for the guest to reconnect." : received ? "Guest copy is saved. Waiting for the acknowledgement." : "Saved. Waiting for the guest’s receipt.");
+      text(el.receiptState, acked(record) ? "Confirmed" : received ? "Guest received it" : !state?.guest?.online ? "Waiting for connection" : "Waiting for guest");
+      el.receiptState.dataset.state = received || acked(record) ? "received" : "waiting";
+      text(el.receiptIntro, received ? "The guest has this confirmation in their inbox." : !state?.guest?.online ? "Saved. Waiting for the guest to reconnect." : "This copy appears when the guest receives the booking.");
       const envelope = inbox.find(item => item.reservationId === reservation);
       el.receiptCodeWrap.hidden = !envelope;
       if (envelope) text(el.receiptCodeValue, envelope.confirmationCode || "—");
       text(el.receiptFoot, envelope ? "Select the code to look up this booking." : "The confirmation code appears here when the guest receives it.");
       if (!acked(record) && !state?.guest?.online) {
         el.nextAction.hidden = false;
-        text(el.nextTitle, "The guest is offline.");
-        text(el.nextCopy, "Their booking is waiting here. Bring them online to continue.");
+        text(el.nextTitle, "Waiting for the guest to reconnect.");
+        text(el.nextCopy, "The booking is saved. Delivery has not started.");
       } else if (!acked(record) && state?.guest?.dropNextAck) {
         el.nextAction.hidden = false;
-        text(el.nextTitle, "The next reply will be lost.");
-        text(el.nextCopy, "The guest can receive the booking, while the sender waits for an acknowledgement.");
+        text(el.nextTitle, received ? "Guest received it · reply was lost." : "The next reply will be lost.");
+        text(el.nextCopy, "The sender will retry; the guest inbox keeps one copy.");
+        el.bringOnline.hidden = true;
       } else {
         el.nextAction.hidden = true;
+        el.bringOnline.hidden = false;
       }
       renderRecordTable(record);
     } else {
@@ -226,7 +233,7 @@
     pill.dataset.status = acked(record) ? "acked" : "pending";
     pill.textContent = asText(record.status, "UNKNOWN");
     status.append(pill);
-    row.append(status, makeCell(countText(record.attempts), "Attempts"), makeCell(dateText(record.nextAttemptAt), "Next retry"));
+    row.append(status, makeCell(countText(record.attempts), "Attempts"), makeCell(state?.delivery?.paused ? "On reconnection" : dateText(record.nextAttemptAt), "Next retry"));
     el.rows.append(row);
   }
 
@@ -291,6 +298,8 @@
 
   function render(next) {
     state = next;
+    backendAvailable = true;
+    pollDelay = 1000;
     const bookings = asArray(next.bookings);
     const guest = next.guest || {};
     const inbox = asArray(guest.inbox);
@@ -298,6 +307,11 @@
     focusedBooking = bookings.find(item => item.reservationId === focusId) || (focusId && focusedBooking?.reservationId === focusId ? focusedBooking : null);
     if (!focusId && bookings[0]) focusId = bookings[0].reservationId;
     if (!focusId && bookings[0]) focusedBooking = bookings[0];
+    if (!suggestedIdPrepared && !reservationEdited && bookings.some(item => item.reservationId === el.reservation.value.trim())) {
+      const ids = bookings.map(item => /^R-DEMO-(\d+)$/i.exec(String(item.reservationId || ""))).filter(Boolean).map(match => Number(match[1]));
+      if (ids.length) el.reservation.value = `R-DEMO-${String(Math.max(...ids) + 1).padStart(3, "0")}`;
+    }
+    suggestedIdPrepared = true;
     const bookingSig = JSON.stringify(bookings.map(item => [item.reservationId, item.status, item.guest]));
     renderRecent(bookings, totals.bookings ?? bookings.length);
     renderInbox(inbox, totals.inbox ?? inbox.length);
@@ -305,8 +319,8 @@
     renderFocused(focusedBooking, inbox);
     const updated = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date());
     text(el.updatedAt, `Updated ${updated}`);
-    setSystem("Connected · local simulator", "ready");
-    lastError = "";
+    setSystem("Connected", "ready");
+    if (el.guestMessage.textContent.startsWith("Connecting to")) text(el.guestMessage, "");
     return bookingSig;
   }
 
@@ -346,9 +360,12 @@
       lastError = "";
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Could not refresh the demo state.";
-      if (!lastError) message(el.guestMessage, `Live refresh paused: ${detail}. The last view is still available.`, "error");
+      backendAvailable = false;
+      setBusy(actionCount > 0);
+      if (!lastError) message(el.guestMessage, "Service unavailable. Your saved booking and draft are kept here.", "error");
       lastError = detail;
-      setSystem("Connection issue · retrying", "error");
+      setSystem("Service offline · reconnecting", "error");
+      pollDelay = Math.min(15000, Math.max(1000, pollDelay * 2));
     } finally {
       pollInFlight = false;
     }
@@ -365,6 +382,10 @@
   }
 
   async function createBooking({ offline = false, loseAck = false, scenarioCopy = "" } = {}) {
+    if (!backendAvailable) {
+      message(el.bookingMessage, "Sender connection unavailable. The booking was not created.", "error");
+      return;
+    }
     if (!el.form.reportValidity()) return;
     const reservationId = el.reservation.value.trim();
     const guest = el.guestAddress.value.trim();
@@ -390,20 +411,21 @@
       text(el.senderDetail, "Waiting for the guest’s reply.");
       text(el.receiptState, "Booking created");
       el.receiptState.dataset.state = "waiting";
-      message(el.bookingMessage, scenarioCopy || `${asText(result.reservationId, reservationId)} is in the sender's queue. Watch for the guest's copy on the right.`, "success");
+      message(el.bookingMessage, scenarioCopy || `${asText(result.reservationId, reservationId)} saved.`, "success");
       el.reservation.value = nextReservation(reservationId);
       el.nextAction.hidden = !offline;
       if (offline) {
-        text(el.nextTitle, "The guest is offline.");
-        text(el.nextCopy, "Their booking is waiting here. Bring them online to continue.");
-        text(el.scenarioHint, "The next step is ready beside the guest's copy.");
+        text(el.nextTitle, "Waiting for the guest to reconnect.");
+        text(el.nextCopy, "Saved. Waiting for the guest to reconnect.");
+        text(el.scenarioHint, "");
       } else if (loseAck) {
         el.nextAction.hidden = false;
-        text(el.nextTitle, "The guest may have the copy already.");
+        text(el.nextTitle, "Guest received it · reply was lost.");
         text(el.nextCopy, "One acknowledgement is lost. Bring them online to let retries finish.");
       }
       await readState(true);
       await readState(false);
+      if (el.guestMessage.textContent === "Setting up this delivery…") message(el.guestMessage, "");
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Could not create the booking.";
       message(el.bookingMessage, detail, "error");
@@ -425,6 +447,7 @@
     });
   }
 
+  el.reservation.addEventListener("input", () => { reservationEdited = true; });
   el.form.addEventListener("submit", event => {
     event.preventDefault();
     enqueue(() => createBooking());
@@ -489,7 +512,7 @@
 
   async function poll() {
     if (!document.hidden && actionCount === 0 && !pollInFlight) await serialRefresh();
-    pollTimer = window.setTimeout(poll, 1000);
+    pollTimer = window.setTimeout(poll, pollDelay);
   }
   function serialRefresh() {
     if (pollPromise) return pollPromise;
@@ -500,5 +523,5 @@
     if (!document.hidden) serialRefresh();
   });
 
-  serialRefresh().finally(() => { pollTimer = window.setTimeout(poll, 1000); });
+  serialRefresh().finally(() => { pollTimer = window.setTimeout(poll, pollDelay); });
 })();

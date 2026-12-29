@@ -49,7 +49,8 @@ async def test_offline_lost_ack_then_deduplicated_success(api):
     for _ in range(7):
         await app.state.dispatcher.deliver_once(identity)
     state = (await client.get("/demo/state")).json()
-    assert state["bookings"][0]["attempts"] == 7
+    assert state["bookings"][0]["attempts"] == 0
+    assert state["delivery"]["paused"] is True
     assert state["bookings"][0]["status"] == "PENDING"
     assert not state["guest"]["inbox"]
     await client.patch("/demo/guest", json={"online": True, "dropNextAck": True})
@@ -61,9 +62,9 @@ async def test_offline_lost_ack_then_deduplicated_success(api):
     state = (await client.get("/demo/state")).json()
     assert len(state["guest"]["inbox"]) == 1
     assert state["bookings"][0]["status"] == "ACKED"
-    assert state["bookings"][0]["attempts"] == 9
+    assert state["bookings"][0]["attempts"] == 2
     await app.state.dispatcher.deliver_once(identity)
-    assert (await app.state.bookings.get(identity))["attempts"] == 9
+    assert (await app.state.bookings.get(identity))["attempts"] == 2
 
 
 @pytest.mark.parametrize(
@@ -142,7 +143,8 @@ async def test_dispatcher_recovers_queue_and_new_booking_not_blocked(tmp_path):
             try:
                 await asyncio.sleep(0.08)
                 state = (await client.get("/demo/state")).json()
-                assert state["bookings"][0]["attempts"] >= 2
+                assert state["bookings"][0]["attempts"] == 0
+                assert state["delivery"]["parked"] == 1
                 await client.patch("/demo/guest", json={"online": True})
                 await client.post("/bookings", json={**PAYLOAD, "reservationId": "R2"})
                 for _ in range(50):
@@ -289,3 +291,88 @@ async def test_concurrent_code_reservations_stay_unique_before_group_commit(api,
     assert all(reply.status_code == 201 for reply in replies)
     codes = [booking["confirmationCode"] for booking in app.state.bookings.records.values()]
     assert len(codes) == len(set(codes)) == 20
+
+
+async def test_known_offline_parks_without_requests_or_attempt_writes_and_wakes(api):
+    app, client = api
+    calls = []
+
+    async def observed(request):
+        calls.append(request)
+        return httpx.Response(503)
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(observed), base_url="http://guest"
+    ) as fake:
+        app.state.dispatcher.client = fake
+        await client.patch("/demo/guest", json={"online": False})
+        response = await client.post("/bookings", json=PAYLOAD)
+        identity = response.json()["deliveryId"]
+        size = app.state.bookings.store.path.stat().st_size
+        await app.state.dispatcher.start()
+        try:
+            await asyncio.sleep(0.08)
+            assert not calls
+            assert (await app.state.bookings.get(identity))["attempts"] == 0
+            assert app.state.bookings.store.path.stat().st_size == size
+            assert identity in app.state.dispatcher.parked
+            app.state.dispatcher.client = client
+            await client.patch("/demo/guest", json={"online": True})
+            for _ in range(50):
+                if (await app.state.bookings.get(identity))["status"] == "ACKED":
+                    break
+                await asyncio.sleep(0.01)
+            record = await app.state.bookings.get(identity)
+            assert record["status"] == "ACKED" and record["attempts"] == 1
+            assert len(app.state.guest.inbox) == 1
+        finally:
+            await app.state.dispatcher.close()
+
+
+async def test_offline_restart_fallback_recheck_recovers_missed_notification(tmp_path):
+    first = create_app(tmp_path, start_worker=False)
+    async with first.router.lifespan_context(first):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=first), base_url="http://test"
+        ) as client:
+            await client.patch("/demo/guest", json={"online": False})
+            identity = (await client.post("/bookings", json=PAYLOAD)).json()["deliveryId"]
+    app = create_app(tmp_path, start_worker=False, retry_base=0.01, retry_cap=0.02)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            app.state.dispatcher.client = client
+            await app.state.dispatcher.start()
+            try:
+                await asyncio.sleep(0.06)
+                assert (await app.state.bookings.get(identity))["attempts"] == 0
+                # Deliberately bypass the route notification: shared periodic check must recover.
+                await app.state.guest.set_control({"online": True})
+                for _ in range(60):
+                    if (await app.state.bookings.get(identity))["status"] == "ACKED":
+                        break
+                    await asyncio.sleep(0.01)
+                assert (await app.state.bookings.get(identity))["status"] == "ACKED"
+            finally:
+                await app.state.dispatcher.close()
+
+
+async def test_unknown_transport_failure_still_retries_without_ack(api):
+    app, client = api
+    response = await client.post("/bookings", json=PAYLOAD)
+    identity = response.json()["deliveryId"]
+    app.state.dispatcher.base = 0.01
+    app.state.dispatcher.cap = 0.02
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda request: httpx.Response(503)), base_url="http://guest"
+    ) as fake:
+        app.state.dispatcher.client = fake
+        await app.state.dispatcher.start()
+        try:
+            await asyncio.sleep(0.12)
+            record = await app.state.bookings.get(identity)
+            assert record["attempts"] >= 3 and record["status"] == "PENDING"
+            assert not app.state.dispatcher.parked
+        finally:
+            await app.state.dispatcher.close()

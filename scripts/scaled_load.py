@@ -36,6 +36,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--concurrency", type=int, default=64)
     parser.add_argument("--deadline", type=float, default=1200)
     parser.add_argument("--drain-deadline", type=float, default=1200)
+    parser.add_argument("--offline-first", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     parsed = urlparse(args.base_url)
@@ -102,6 +103,8 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         "recovery_gets": 0,
         "recovery_health_gets": 0,
         "recovery_post_attempts": 0,
+        "guest_control_patches": 0,
+        "offline_verification_gets": 0,
     }
     latencies: list[float] = []
     snapshots: list[dict[str, Any]] = []
@@ -112,6 +115,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
     progress_lock = asyncio.Lock()
     issue_stop = start + args.deadline
     drain_error: str | None = None
+    offline_proof: dict[str, Any] | None = None
     limits = httpx.Limits(
         max_connections=args.concurrency + 2,
         max_keepalive_connections=args.concurrency + 2,
@@ -186,6 +190,111 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
             counters["reconciliation_samples"].append(sample)
             print(json.dumps({"reconciliation": sample}, separators=(",", ":")), flush=True)
 
+    async def set_guest_online(client: httpx.AsyncClient, online: bool) -> bool:
+        response = await client.patch("/demo/guest", json={"online": online}, timeout=10)
+        counters["guest_control_patches"] += 1
+        response.raise_for_status()
+        body = response.json()
+        return isinstance(body, dict) and body.get("online") is online
+
+    async def verify_offline_gate(client: httpx.AsyncClient) -> dict[str, Any]:
+        records_checked = 0
+        attempts_total = 0
+        code_leaks = 0
+        scan_error: str | None = None
+        initial_totals: dict[str, int] = {key: -1 for key in TOTAL_KEYS}
+        paused = False
+        parked_count = -1
+        offset = 0
+        while True:
+            response = await client.get(
+                "/demo/state", params={"limit": 1000, "offset": offset}, timeout=30
+            )
+            response.raise_for_status()
+            state = response.json()
+            counters["offline_verification_gets"] += 1
+            page = state.get("bookings")
+            if not isinstance(page, list):
+                scan_error = "bookings page is not a list"
+                break
+            if offset == 0:
+                initial_totals = totals_from_state(state)
+                delivery = state.get("delivery", {})
+                paused = delivery.get("paused") is True if isinstance(delivery, dict) else False
+                parked_count = delivery.get("parked", -1) if isinstance(delivery, dict) else -1
+            for record in page:
+                if not isinstance(record, dict):
+                    scan_error = "booking page contains invalid record"
+                    continue
+                records_checked += 1
+                attempts = record.get("attempts")
+                if type(attempts) is not int:
+                    scan_error = "booking record omitted integer attempts"
+                else:
+                    attempts_total += attempts
+                if "confirmationCode" in record:
+                    code_leaks += 1
+                if record.get("status") != "PENDING":
+                    scan_error = "booking was not pending while guest was offline"
+            offset += len(page)
+            next_offset = state.get("pagination", {}).get("nextOffset")
+            if next_offset is None or not page:
+                break
+            offset = next_offset
+
+        await asyncio.sleep(2)
+        hold_response = await client.get(
+            "/demo/state", params={"limit": 1, "offset": 0}, timeout=10
+        )
+        hold_response.raise_for_status()
+        hold_state = hold_response.json()
+        counters["offline_verification_gets"] += 1
+        hold_totals = totals_from_state(hold_state)
+        hold_page = hold_state.get("bookings", [])
+        hold_sample_attempts = [
+            record.get("attempts") for record in hold_page if isinstance(record, dict)
+        ]
+        hold_delivery = hold_state.get("delivery", {})
+        paused_after_hold = (
+            hold_delivery.get("paused") is True if isinstance(hold_delivery, dict) else False
+        )
+        parked_after_hold = (
+            hold_delivery.get("parked", -1) if isinstance(hold_delivery, dict) else -1
+        )
+        proof_checks = (
+            records_checked == args.count
+            and attempts_total == 0
+            and initial_totals["bookings"] == args.count
+            and initial_totals["pending"] == args.count
+            and initial_totals["acked"] == 0
+            and initial_totals["inbox"] == 0
+            and paused
+            and parked_count == args.count
+            and code_leaks == 0
+            and hold_totals["bookings"] == args.count
+            and hold_totals["pending"] == args.count
+            and hold_totals["acked"] == 0
+            and hold_totals["inbox"] == 0
+            and paused_after_hold
+            and parked_after_hold == args.count
+            and all(value == 0 for value in hold_sample_attempts)
+            and scan_error is None
+        )
+        return {
+            "records_checked": records_checked,
+            "attempts_total": attempts_total,
+            "hold_seconds": 2,
+            "parked_count": parked_count,
+            "paused": paused_after_hold,
+            "passed": proof_checks,
+            "parked_count_after_hold": parked_after_hold,
+            "initial_totals": initial_totals,
+            "hold_totals": hold_totals,
+            "hold_sample_attempts": hold_sample_attempts,
+            "code_leaks": code_leaks,
+            "scan_error": scan_error,
+        }
+
     async with httpx.AsyncClient(
         base_url=args.base_url.rstrip("/"),
         timeout=timeout,
@@ -199,6 +308,9 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         counters["monitor_gets"] += 1
         if any(latest_totals.values()):
             raise RuntimeError(f"Target is not fresh; refusing to mix workloads: {latest_totals}")
+        offline_first = getattr(args, "offline_first", False)
+        if offline_first and not await set_guest_online(client, False):
+            raise RuntimeError("Guest offline control did not confirm committed offline state")
         initial_load = load_average()
         if initial_load:
             peak_load[:] = initial_load
@@ -338,7 +450,28 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
             raise
 
         issue_finished = time.monotonic()
-        drain_started = issue_finished
+        if offline_first:
+            try:
+                offline_proof = await verify_offline_gate(client)
+            except Exception as error:
+                offline_proof = {
+                    "records_checked": 0,
+                    "attempts_total": None,
+                    "hold_seconds": 2,
+                    "parked_count": None,
+                    "paused": False,
+                    "passed": False,
+                    "error": f"{type(error).__name__}: {error}",
+                }
+            try:
+                if not await set_guest_online(client, True):
+                    offline_proof["passed"] = False
+                    offline_proof["resume_error"] = "Guest online control was not confirmed"
+            except Exception as error:
+                offline_proof["passed"] = False
+                offline_proof["resume_error"] = f"{type(error).__name__}: {error}"
+
+        drain_started = time.monotonic()
         drain_stop = drain_started + args.drain_deadline
         drained = False
         while time.monotonic() < drain_stop:
@@ -465,6 +598,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         "workload": {
             "count": args.count,
             "concurrency": args.concurrency,
+            "offline_first": getattr(args, "offline_first", False),
             "guest": GUEST,
             "reservation_id_pattern": "SCALE-{index:06d}",
             "retry_policy": "No general retries; at most one identical replay after targeted absence and HTTP 200 health",
@@ -515,7 +649,10 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
             "recovery_gets": counters["recovery_gets"],
             "recovery_health_gets": counters["recovery_health_gets"],
             "recovery_post_attempts": counters["recovery_post_attempts"],
+            "guest_control_patches": counters["guest_control_patches"],
+            "offline_verification_gets": counters["offline_verification_gets"],
         },
+        "offline_proof": offline_proof,
         "interpretation": (
             "Raw transport failures were recovered through verified reservation identity; "
             "they remain reported as wire errors and do not imply zero wire errors."
@@ -553,6 +690,10 @@ def main() -> int:
             or posts.get("unreconciled")
             or posts.get("protocol_violations")
             or posts.get("monitor_errors")
+            or (
+                getattr(args, "offline_first", False)
+                and not result.get("offline_proof", {}).get("passed", False)
+            )
             or delivery.get("drain_error")
             or not delivery.get("drained")
             or delivery.get("final_totals", {}).get("pending") != 0

@@ -1,14 +1,15 @@
 # Acceptance and measured evidence
 
-Verified on 28 December 2026 using Python 3.12 on Mac ARM64, Linux ARM64 containers and headless Chromium. No independent AMD64, native Windows, physical guest or real messaging-provider result is claimed.
+Verified on 28–29 December 2026 using Python 3.12 on Mac ARM64, Linux ARM64 containers and headless Chromium. No independent AMD64, native Windows, physical guest or real messaging-provider result is claimed.
 
 ## Functional checks
 
-**47 unit/integration tests passed in Docker**, plus actual container-restart protocol scenarios and Chromium desktop/mobile E2E. Coverage includes:
+**50 unit/integration tests passed in Docker**, plus actual container-restart protocol scenarios and Chromium desktop/mobile E2E. Coverage includes:
 
 - Five-character code uniqueness, forced collisions and concurrent code reservations before group commit.
 - Twenty concurrent identical POSTs create one record; conflicting payloads return 409; creation never leaks the code through body or headers.
 - Offline delivery, lost reply, receiver deduplication and correlated ACK validation.
+- Known-offline work parks without HTTP calls, attempt increments or journal growth; online notification resumes it. Restart restores the pause. A missed notification is recovered by the shared watcher, and unknown online transport errors still retry.
 - Journal sequence/CRC checks, partial-tail recovery, complete-record rejection, batching/fsync-before-apply, cancellation, write/apply failure poisoning and close/drain behavior.
 - Interrupted caller acceptance remains scheduled; startup rebuilds pending delivery work.
 - Legacy snapshot migration preserves IDs, codes, inbox and original files; incomplete/corrupt pairs and second owners fail closed.
@@ -31,9 +32,13 @@ Verified on 28 December 2026 using Python 3.12 on Mac ARM64, Linux ARM64 contain
 
 Default scale profile: 1 server CPU / 1 GiB, 1 generator CPU / 512 MiB, 64 concurrent clients, 32 asynchronous delivery coroutines. Full measured results and source hashes are in [optimized-results.json](optimized-results.json); methodology, baseline limitations and earlier driver failures are in [SCALING.md](SCALING.md). A successful finite workload is not an unlimited-scale or production-readiness certificate.
 
+The subsequent offline-first regression used the same resource caps: 200,000 distinct creations while offline, a full scan proving zero attempts on every record, 200,000 parked deliveries, unchanged totals/zero sampled attempts after an additional two-second hold, then one online control. All 200,000 were durably received and ACKed without raw transport errors or recovery POSTs. After SIGKILL/restart, an independent scan found every identity and zero pending work. See [offline-results.json](offline-results.json), which also records the separate real-backend outage UI test. The hold is a bounded observation, not a proof of arbitrary-duration suspension.
+
 ## Browser checks
 
-A one-click guided lost-reply scenario and manual offline/online controls pass against the running Docker stack. Sender/guest state, one inbox effect, received-code lookup and next action are checked. Desktop 1440×1100 and mobile 390×844 have no document overflow; no JavaScript errors. Core rendered contrast ratios: 16.34 for input text, 9.18 for the primary action and 9.16 for introductory copy. This is not a full accessibility certification.
+A one-click guided lost-reply scenario and manual offline/online controls pass against the running Docker stack. Sender/guest state, frozen offline attempt count, one inbox effect, received-code lookup and next action are checked. Desktop 1440×1100 and mobile 390×844 have no document overflow; no JavaScript errors. Core rendered contrast ratios after the desk redesign: 14.92 for input text, 7.83 for the primary action and 7.71 for explanatory copy. This is not a full accessibility certification.
+
+`scripts/ui_connection_e2e.py` additionally stops and restarts an actual isolated Docker backend while Chromium remains open. The draft was preserved, mutations disabled, three poll requests occurred during the measured 6.5-second outage window, and the page reconnected automatically. This checks a real service outage, not just the simulated guest-offline switch. Local raw evidence: `artifacts/ui-connection-result.json`.
 
 ## Reproduce
 

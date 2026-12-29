@@ -47,3 +47,11 @@ Measured extension elapsed: **10minutes 6seconds**, conservatively including exe
 Measured elapsed interval: **44 minutes 3 seconds**, conservatively including benchmark waits and overlapping auxiliary work. Parallel tasks are not added again as separate elapsed time. Earlier measured preparation/implementation/load intervals remain above; earlier untimed review is not reconstructed or asserted to be zero. The requested finite-load differentiator was completed without claiming unlimited-scale or production certification.
 
 Only the ordinary localhost demo remains running. Load projects/volumes were removed. Detailed AI_LOG.md remains local/ignored; no remote/publication or branch promotion was performed.
+
+## User-requested known-offline pause and desk redesign
+
+| First instrumented checkpoint | End/checkpoint | Work and verification |
+| --- | --- | --- |
+| 2026-12-29T00:24:03Z | 2026-12-29T00:38:06.082619+00:00 | Shared availability gate and parked backlog, preserved attempts, immediate/fallback resumption; asymmetric booking desk and guest ticket; real backend stop/restart with preserved draft;50Docker tests and Chromium desktop/mobile E2E;200koffline creations at zero attempts, complete resumed delivery and forced-restart identity scan; documentation and final localhost check |
+
+Some initial setup in this turn preceded00:24:03Z and was not instrumented; it is additional unmeasured work, not zero. This interval conservatively includes all benchmark/build waits and overlapping auxiliary work. Earlier measured intervals and untimed preparation remain disclosed above. Only the ordinary localhost demo remains running; isolated test projects/volumes were removed. No publication, remote or branch promotion.

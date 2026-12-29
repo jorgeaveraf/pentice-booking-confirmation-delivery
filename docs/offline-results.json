@@ -1,0 +1,3618 @@
+{
+  "environment": "Mac ARM64 host, Linux ARM64 Docker, shared host",
+  "server_limits": {
+    "cpus": 1,
+    "memory_mib": 1024,
+    "uvicorn_processes": 1,
+    "async_delivery_coroutines": 32
+  },
+  "generator_limits": {
+    "cpus": 1,
+    "memory_mib": 512,
+    "concurrency": 64
+  },
+  "runtime_source_sha256": {
+    "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/dispatcher.py": "edda429d685d6822a62e1a78b328a987f05e2c6bee3729d97ba592e4460b1506",
+    "app/domain.py": "4e88617d8203d09cf219214a099db8f58593ef20cbfb47ab20e56a5a5cd45c5e",
+    "app/journal.py": "8a06898aefa0433b88062ef4756b009015228046f4f521f8e22cc706b91979de",
+    "app/main.py": "1bca918b0ba9138a28bf3d67dbac5ec0cd36e71622c87de999ed00d956b9d1d3",
+    "app/migration.py": "b316f640b8d5e3b7f51257a2f970fa9863ef123b878a3ed311fcd95a26a4c940"
+  },
+  "run": {
+    "delivery": {
+      "drain_elapsed_seconds": 315.613,
+      "drain_error": null,
+      "drained": true,
+      "final_totals": {
+        "acked": 200000,
+        "bookings": 200000,
+        "inbox": 200000,
+        "pending": 0
+      },
+      "inbox_records_scanned": 200000,
+      "reservation_ids_exact_range": true,
+      "sample_lookup_checks": 5,
+      "unique_confirmation_codes": 200000,
+      "unique_delivery_ids": 200000,
+      "unique_reservation_ids": 200000,
+      "verification_error": null
+    },
+    "interpretation": "Raw wire errors and reconciliation outcomes are reported separately.",
+    "offline_proof": {
+      "attempts_total": 0,
+      "code_leaks": 0,
+      "hold_sample_attempts": [
+        0
+      ],
+      "hold_seconds": 2,
+      "hold_totals": {
+        "acked": 0,
+        "bookings": 200000,
+        "inbox": 0,
+        "pending": 200000
+      },
+      "initial_totals": {
+        "acked": 0,
+        "bookings": 200000,
+        "inbox": 0,
+        "pending": 200000
+      },
+      "parked_count": 200000,
+      "parked_count_after_hold": 200000,
+      "passed": true,
+      "paused": true,
+      "records_checked": 200000,
+      "scan_error": null
+    },
+    "posts": {
+      "accepted_201": 200000,
+      "guest_control_patches": 2,
+      "logical_accepted": 200000,
+      "lookup_gets": 5,
+      "monitor_gets": 219,
+      "not_issued_before_deadline": 0,
+      "offline_verification_gets": 201,
+      "other_http_status": {},
+      "posts_attempted": 200000,
+      "protocol_violation_count": 0,
+      "protocol_violations": [],
+      "raw_ambiguous_post_errors": 0,
+      "raw_transport_error_samples": [],
+      "reconciled_created201": 0,
+      "reconciled_existing": 0,
+      "reconciled_replayed200": 0,
+      "reconciliation_samples": [],
+      "recovery_gets": 0,
+      "recovery_health_gets": 0,
+      "recovery_post_attempts": 0,
+      "timeouts_unknown": 0,
+      "transport_errors": {},
+      "unexpected_200": 0,
+      "unknowns_reconciled": 0,
+      "unreconciled": 0,
+      "verification_gets": 200
+    },
+    "request_counts": {
+      "guest_control_patches": 2,
+      "lookup_gets": 5,
+      "monitor_gets": 219,
+      "offline_verification_gets": 201,
+      "post_attempts": 200000,
+      "recovery_gets": 0,
+      "recovery_health_gets": 0,
+      "recovery_post_attempts": 0,
+      "verification_gets": 200
+    },
+    "resources": {
+      "load_samples": [
+        {
+          "accepted_201": 2567,
+          "elapsed_seconds": 5.01,
+          "load_average": [
+            0.644,
+            0.663,
+            0.989
+          ],
+          "posts_attempted": 2621,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 2566,
+            "inbox": 0,
+            "pending": 2566
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 6365,
+          "elapsed_seconds": 10.01,
+          "load_average": [
+            0.753,
+            0.686,
+            0.995
+          ],
+          "posts_attempted": 6403,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 6364,
+            "inbox": 0,
+            "pending": 6364
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 9655,
+          "elapsed_seconds": 15.01,
+          "load_average": [
+            0.853,
+            0.708,
+            1.001
+          ],
+          "posts_attempted": 9705,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 9654,
+            "inbox": 0,
+            "pending": 9654
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 13173,
+          "elapsed_seconds": 20.01,
+          "load_average": [
+            2.867,
+            1.127,
+            1.135
+          ],
+          "posts_attempted": 13215,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 13170,
+            "inbox": 0,
+            "pending": 13170
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 16129,
+          "elapsed_seconds": 25.01,
+          "load_average": [
+            2.717,
+            1.125,
+            1.134
+          ],
+          "posts_attempted": 16179,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 16128,
+            "inbox": 0,
+            "pending": 16128
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 19083,
+          "elapsed_seconds": 30.01,
+          "load_average": [
+            2.66,
+            1.14,
+            1.139
+          ],
+          "posts_attempted": 19112,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 19083,
+            "inbox": 0,
+            "pending": 19083
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 22824,
+          "elapsed_seconds": 35.01,
+          "load_average": [
+            2.687,
+            1.171,
+            1.149
+          ],
+          "posts_attempted": 22831,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 22823,
+            "inbox": 0,
+            "pending": 22823
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 25110,
+          "elapsed_seconds": 40.01,
+          "load_average": [
+            2.552,
+            1.168,
+            1.148
+          ],
+          "posts_attempted": 25139,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 25109,
+            "inbox": 0,
+            "pending": 25109
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 28290,
+          "elapsed_seconds": 45.02,
+          "load_average": [
+            2.427,
+            1.165,
+            1.147
+          ],
+          "posts_attempted": 28310,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 28290,
+            "inbox": 0,
+            "pending": 28290
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 32256,
+          "elapsed_seconds": 50.04,
+          "load_average": [
+            2.393,
+            1.179,
+            1.152
+          ],
+          "posts_attempted": 32304,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 32256,
+            "inbox": 0,
+            "pending": 32256
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 35025,
+          "elapsed_seconds": 55.04,
+          "load_average": [
+            2.361,
+            1.193,
+            1.157
+          ],
+          "posts_attempted": 35067,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 35025,
+            "inbox": 0,
+            "pending": 35025
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 38485,
+          "elapsed_seconds": 60.04,
+          "load_average": [
+            2.332,
+            1.207,
+            1.162
+          ],
+          "posts_attempted": 38530,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 38484,
+            "inbox": 0,
+            "pending": 38484
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 41955,
+          "elapsed_seconds": 65.04,
+          "load_average": [
+            2.385,
+            1.236,
+            1.172
+          ],
+          "posts_attempted": 41966,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 41955,
+            "inbox": 0,
+            "pending": 41955
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 44297,
+          "elapsed_seconds": 70.04,
+          "load_average": [
+            2.435,
+            1.266,
+            1.183
+          ],
+          "posts_attempted": 44353,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 44297,
+            "inbox": 0,
+            "pending": 44297
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 48065,
+          "elapsed_seconds": 75.04,
+          "load_average": [
+            2.56,
+            1.311,
+            1.198
+          ],
+          "posts_attempted": 48069,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 48065,
+            "inbox": 0,
+            "pending": 48065
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 50819,
+          "elapsed_seconds": 80.04,
+          "load_average": [
+            3.236,
+            1.472,
+            1.25
+          ],
+          "posts_attempted": 50864,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 50818,
+            "inbox": 0,
+            "pending": 50818
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 54469,
+          "elapsed_seconds": 85.04,
+          "load_average": [
+            3.217,
+            1.498,
+            1.26
+          ],
+          "posts_attempted": 54479,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 54469,
+            "inbox": 0,
+            "pending": 54469
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 57735,
+          "elapsed_seconds": 90.04,
+          "load_average": [
+            3.12,
+            1.506,
+            1.265
+          ],
+          "posts_attempted": 57789,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 57735,
+            "inbox": 0,
+            "pending": 57735
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 59527,
+          "elapsed_seconds": 95.04,
+          "load_average": [
+            3.03,
+            1.515,
+            1.269
+          ],
+          "posts_attempted": 59549,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 59526,
+            "inbox": 0,
+            "pending": 59526
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 62346,
+          "elapsed_seconds": 100.04,
+          "load_average": [
+            3.348,
+            1.606,
+            1.3
+          ],
+          "posts_attempted": 62398,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 62346,
+            "inbox": 0,
+            "pending": 62346
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 65661,
+          "elapsed_seconds": 105.05,
+          "load_average": [
+            3.32,
+            1.629,
+            1.31
+          ],
+          "posts_attempted": 65666,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 65661,
+            "inbox": 0,
+            "pending": 65661
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 68817,
+          "elapsed_seconds": 110.05,
+          "load_average": [
+            3.214,
+            1.636,
+            1.313
+          ],
+          "posts_attempted": 68824,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 68817,
+            "inbox": 0,
+            "pending": 68817
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 72255,
+          "elapsed_seconds": 115.05,
+          "load_average": [
+            3.116,
+            1.642,
+            1.317
+          ],
+          "posts_attempted": 72265,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 72255,
+            "inbox": 0,
+            "pending": 72255
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 76022,
+          "elapsed_seconds": 120.05,
+          "load_average": [
+            3.026,
+            1.648,
+            1.321
+          ],
+          "posts_attempted": 76077,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 76022,
+            "inbox": 0,
+            "pending": 76022
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 78087,
+          "elapsed_seconds": 125.05,
+          "load_average": [
+            3.425,
+            1.754,
+            1.357
+          ],
+          "posts_attempted": 78140,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 78087,
+            "inbox": 0,
+            "pending": 78087
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 80734,
+          "elapsed_seconds": 130.05,
+          "load_average": [
+            3.311,
+            1.758,
+            1.361
+          ],
+          "posts_attempted": 80775,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 80732,
+            "inbox": 0,
+            "pending": 80732
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 83821,
+          "elapsed_seconds": 135.06,
+          "load_average": [
+            3.286,
+            1.779,
+            1.371
+          ],
+          "posts_attempted": 83872,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 83820,
+            "inbox": 0,
+            "pending": 83820
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 86159,
+          "elapsed_seconds": 140.06,
+          "load_average": [
+            3.343,
+            1.816,
+            1.385
+          ],
+          "posts_attempted": 86204,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 86156,
+            "inbox": 0,
+            "pending": 86156
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 89645,
+          "elapsed_seconds": 145.07,
+          "load_average": [
+            3.155,
+            1.803,
+            1.382
+          ],
+          "posts_attempted": 89700,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 89645,
+            "inbox": 0,
+            "pending": 89645
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 93189,
+          "elapsed_seconds": 150.07,
+          "load_average": [
+            2.982,
+            1.789,
+            1.38
+          ],
+          "posts_attempted": 93209,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 93189,
+            "inbox": 0,
+            "pending": 93189
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 96553,
+          "elapsed_seconds": 155.08,
+          "load_average": [
+            2.823,
+            1.776,
+            1.377
+          ],
+          "posts_attempted": 96578,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 96551,
+            "inbox": 0,
+            "pending": 96551
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 100324,
+          "elapsed_seconds": 160.08,
+          "load_average": [
+            2.677,
+            1.763,
+            1.375
+          ],
+          "posts_attempted": 100327,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 100323,
+            "inbox": 0,
+            "pending": 100323
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 102980,
+          "elapsed_seconds": 165.09,
+          "load_average": [
+            2.542,
+            1.75,
+            1.373
+          ],
+          "posts_attempted": 103013,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 102978,
+            "inbox": 0,
+            "pending": 102978
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 106508,
+          "elapsed_seconds": 170.09,
+          "load_average": [
+            2.419,
+            1.737,
+            1.37
+          ],
+          "posts_attempted": 106552,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 106508,
+            "inbox": 0,
+            "pending": 106508
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 110396,
+          "elapsed_seconds": 175.09,
+          "load_average": [
+            2.305,
+            1.725,
+            1.368
+          ],
+          "posts_attempted": 110439,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 110397,
+            "inbox": 0,
+            "pending": 110397
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 113982,
+          "elapsed_seconds": 180.09,
+          "load_average": [
+            2.2,
+            1.712,
+            1.365
+          ],
+          "posts_attempted": 114036,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 113981,
+            "inbox": 0,
+            "pending": 113981
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 117809,
+          "elapsed_seconds": 185.09,
+          "load_average": [
+            2.265,
+            1.734,
+            1.374
+          ],
+          "posts_attempted": 117865,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 117809,
+            "inbox": 0,
+            "pending": 117809
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 120538,
+          "elapsed_seconds": 190.1,
+          "load_average": [
+            2.243,
+            1.739,
+            1.377
+          ],
+          "posts_attempted": 120576,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 120537,
+            "inbox": 0,
+            "pending": 120537
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 123130,
+          "elapsed_seconds": 195.1,
+          "load_average": [
+            2.464,
+            1.793,
+            1.397
+          ],
+          "posts_attempted": 123170,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 123125,
+            "inbox": 0,
+            "pending": 123125
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 127153,
+          "elapsed_seconds": 200.1,
+          "load_average": [
+            2.507,
+            1.813,
+            1.406
+          ],
+          "posts_attempted": 127183,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 127152,
+            "inbox": 0,
+            "pending": 127152
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 129924,
+          "elapsed_seconds": 205.1,
+          "load_average": [
+            2.466,
+            1.817,
+            1.409
+          ],
+          "posts_attempted": 129951,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 129921,
+            "inbox": 0,
+            "pending": 129921
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 132986,
+          "elapsed_seconds": 210.1,
+          "load_average": [
+            2.589,
+            1.854,
+            1.423
+          ],
+          "posts_attempted": 133029,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 132986,
+            "inbox": 0,
+            "pending": 132986
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 136528,
+          "elapsed_seconds": 215.1,
+          "load_average": [
+            2.703,
+            1.889,
+            1.438
+          ],
+          "posts_attempted": 136583,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 136529,
+            "inbox": 0,
+            "pending": 136529
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 139668,
+          "elapsed_seconds": 220.11,
+          "load_average": [
+            2.807,
+            1.924,
+            1.452
+          ],
+          "posts_attempted": 139696,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 139666,
+            "inbox": 0,
+            "pending": 139666
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 143171,
+          "elapsed_seconds": 225.11,
+          "load_average": [
+            2.822,
+            1.942,
+            1.46
+          ],
+          "posts_attempted": 143207,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 143170,
+            "inbox": 0,
+            "pending": 143170
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 146179,
+          "elapsed_seconds": 230.11,
+          "load_average": [
+            2.756,
+            1.943,
+            1.463
+          ],
+          "posts_attempted": 146237,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 146180,
+            "inbox": 0,
+            "pending": 146180
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 147943,
+          "elapsed_seconds": 235.11,
+          "load_average": [
+            2.695,
+            1.944,
+            1.466
+          ],
+          "posts_attempted": 147946,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 147943,
+            "inbox": 0,
+            "pending": 147943
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 150481,
+          "elapsed_seconds": 240.11,
+          "load_average": [
+            3.28,
+            2.078,
+            1.512
+          ],
+          "posts_attempted": 150516,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 150481,
+            "inbox": 0,
+            "pending": 150481
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 154091,
+          "elapsed_seconds": 245.11,
+          "load_average": [
+            3.178,
+            2.077,
+            1.515
+          ],
+          "posts_attempted": 154127,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 154087,
+            "inbox": 0,
+            "pending": 154087
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 157163,
+          "elapsed_seconds": 250.11,
+          "load_average": [
+            3.163,
+            2.092,
+            1.523
+          ],
+          "posts_attempted": 157219,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 157162,
+            "inbox": 0,
+            "pending": 157162
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 160606,
+          "elapsed_seconds": 255.11,
+          "load_average": [
+            2.99,
+            2.074,
+            1.521
+          ],
+          "posts_attempted": 160647,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 160606,
+            "inbox": 0,
+            "pending": 160606
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 163392,
+          "elapsed_seconds": 260.12,
+          "load_average": [
+            2.91,
+            2.072,
+            1.523
+          ],
+          "posts_attempted": 163405,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 163390,
+            "inbox": 0,
+            "pending": 163390
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 165663,
+          "elapsed_seconds": 265.12,
+          "load_average": [
+            2.757,
+            2.054,
+            1.521
+          ],
+          "posts_attempted": 165713,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 165662,
+            "inbox": 0,
+            "pending": 165662
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 169811,
+          "elapsed_seconds": 270.12,
+          "load_average": [
+            2.696,
+            2.053,
+            1.523
+          ],
+          "posts_attempted": 169827,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 169811,
+            "inbox": 0,
+            "pending": 169811
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 172930,
+          "elapsed_seconds": 275.12,
+          "load_average": [
+            2.64,
+            2.052,
+            1.526
+          ],
+          "posts_attempted": 172974,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 172928,
+            "inbox": 0,
+            "pending": 172928
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 177174,
+          "elapsed_seconds": 280.13,
+          "load_average": [
+            2.669,
+            2.068,
+            1.535
+          ],
+          "posts_attempted": 177189,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 177173,
+            "inbox": 0,
+            "pending": 177173
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 180549,
+          "elapsed_seconds": 285.13,
+          "load_average": [
+            2.615,
+            2.067,
+            1.538
+          ],
+          "posts_attempted": 180598,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 180547,
+            "inbox": 0,
+            "pending": 180547
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 184200,
+          "elapsed_seconds": 290.13,
+          "load_average": [
+            2.486,
+            2.049,
+            1.535
+          ],
+          "posts_attempted": 184218,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 184200,
+            "inbox": 0,
+            "pending": 184200
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 187646,
+          "elapsed_seconds": 295.13,
+          "load_average": [
+            2.367,
+            2.031,
+            1.532
+          ],
+          "posts_attempted": 187703,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 187647,
+            "inbox": 0,
+            "pending": 187647
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 190298,
+          "elapsed_seconds": 300.14,
+          "load_average": [
+            2.417,
+            2.047,
+            1.54
+          ],
+          "posts_attempted": 190303,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 190296,
+            "inbox": 0,
+            "pending": 190296
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 194821,
+          "elapsed_seconds": 305.14,
+          "load_average": [
+            2.384,
+            2.046,
+            1.543
+          ],
+          "posts_attempted": 194829,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 194821,
+            "inbox": 0,
+            "pending": 194821
+          },
+          "unreconciled": 0
+        },
+        {
+          "accepted_201": 198097,
+          "elapsed_seconds": 310.14,
+          "load_average": [
+            2.353,
+            2.045,
+            1.546
+          ],
+          "posts_attempted": 198152,
+          "raw_post_errors": 0,
+          "totals": {
+            "acked": 0,
+            "bookings": 198094,
+            "inbox": 0,
+            "pending": 198094
+          },
+          "unreconciled": 0
+        },
+        {
+          "elapsed_seconds": 317.58,
+          "load_average": [
+            2.379,
+            2.061,
+            1.556
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 0,
+            "bookings": 200000,
+            "inbox": 0,
+            "pending": 200000
+          }
+        },
+        {
+          "elapsed_seconds": 319.59,
+          "load_average": [
+            2.379,
+            2.061,
+            1.556
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 986,
+            "bookings": 200000,
+            "inbox": 995,
+            "pending": 199014
+          }
+        },
+        {
+          "elapsed_seconds": 321.6,
+          "load_average": [
+            2.268,
+            2.042,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 1854,
+            "bookings": 200000,
+            "inbox": 1863,
+            "pending": 198146
+          }
+        },
+        {
+          "elapsed_seconds": 323.61,
+          "load_average": [
+            2.268,
+            2.042,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 3015,
+            "bookings": 200000,
+            "inbox": 3023,
+            "pending": 196985
+          }
+        },
+        {
+          "elapsed_seconds": 325.62,
+          "load_average": [
+            2.268,
+            2.042,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 4387,
+            "bookings": 200000,
+            "inbox": 4399,
+            "pending": 195613
+          }
+        },
+        {
+          "elapsed_seconds": 327.63,
+          "load_average": [
+            2.167,
+            2.025,
+            1.549
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 5736,
+            "bookings": 200000,
+            "inbox": 5746,
+            "pending": 194264
+          }
+        },
+        {
+          "elapsed_seconds": 329.64,
+          "load_average": [
+            2.167,
+            2.025,
+            1.549
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 7280,
+            "bookings": 200000,
+            "inbox": 7287,
+            "pending": 192720
+          }
+        },
+        {
+          "elapsed_seconds": 331.65,
+          "load_average": [
+            2.153,
+            2.024,
+            1.552
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 8531,
+            "bookings": 200000,
+            "inbox": 8542,
+            "pending": 191469
+          }
+        },
+        {
+          "elapsed_seconds": 333.66,
+          "load_average": [
+            2.153,
+            2.024,
+            1.552
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 9669,
+            "bookings": 200000,
+            "inbox": 9679,
+            "pending": 190331
+          }
+        },
+        {
+          "elapsed_seconds": 335.67,
+          "load_average": [
+            2.153,
+            2.024,
+            1.552
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 10874,
+            "bookings": 200000,
+            "inbox": 10881,
+            "pending": 189126
+          }
+        },
+        {
+          "elapsed_seconds": 337.67,
+          "load_average": [
+            2.14,
+            2.024,
+            1.554
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 12095,
+            "bookings": 200000,
+            "inbox": 12105,
+            "pending": 187905
+          }
+        },
+        {
+          "elapsed_seconds": 339.69,
+          "load_average": [
+            2.14,
+            2.024,
+            1.554
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 13406,
+            "bookings": 200000,
+            "inbox": 13413,
+            "pending": 186594
+          }
+        },
+        {
+          "elapsed_seconds": 341.7,
+          "load_average": [
+            2.129,
+            2.023,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 14788,
+            "bookings": 200000,
+            "inbox": 14797,
+            "pending": 185212
+          }
+        },
+        {
+          "elapsed_seconds": 343.71,
+          "load_average": [
+            2.129,
+            2.023,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 16161,
+            "bookings": 200000,
+            "inbox": 16173,
+            "pending": 183839
+          }
+        },
+        {
+          "elapsed_seconds": 345.71,
+          "load_average": [
+            2.129,
+            2.023,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 17631,
+            "bookings": 200000,
+            "inbox": 17635,
+            "pending": 182369
+          }
+        },
+        {
+          "elapsed_seconds": 347.72,
+          "load_average": [
+            2.199,
+            2.04,
+            1.564
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 19108,
+            "bookings": 200000,
+            "inbox": 19116,
+            "pending": 180892
+          }
+        },
+        {
+          "elapsed_seconds": 349.73,
+          "load_average": [
+            2.199,
+            2.04,
+            1.564
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 20415,
+            "bookings": 200000,
+            "inbox": 20422,
+            "pending": 179585
+          }
+        },
+        {
+          "elapsed_seconds": 351.73,
+          "load_average": [
+            2.103,
+            2.022,
+            1.561
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 21747,
+            "bookings": 200000,
+            "inbox": 21758,
+            "pending": 178253
+          }
+        },
+        {
+          "elapsed_seconds": 353.74,
+          "load_average": [
+            2.103,
+            2.022,
+            1.561
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 22975,
+            "bookings": 200000,
+            "inbox": 22982,
+            "pending": 177025
+          }
+        },
+        {
+          "elapsed_seconds": 355.75,
+          "load_average": [
+            2.103,
+            2.022,
+            1.561
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 24266,
+            "bookings": 200000,
+            "inbox": 24276,
+            "pending": 175734
+          }
+        },
+        {
+          "elapsed_seconds": 357.76,
+          "load_average": [
+            2.094,
+            2.022,
+            1.563
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 25652,
+            "bookings": 200000,
+            "inbox": 25660,
+            "pending": 174348
+          }
+        },
+        {
+          "elapsed_seconds": 359.77,
+          "load_average": [
+            2.094,
+            2.022,
+            1.563
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 26749,
+            "bookings": 200000,
+            "inbox": 26755,
+            "pending": 173251
+          }
+        },
+        {
+          "elapsed_seconds": 361.78,
+          "load_average": [
+            2.006,
+            2.005,
+            1.56
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 28053,
+            "bookings": 200000,
+            "inbox": 28058,
+            "pending": 171947
+          }
+        },
+        {
+          "elapsed_seconds": 363.79,
+          "load_average": [
+            2.006,
+            2.005,
+            1.56
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 29353,
+            "bookings": 200000,
+            "inbox": 29358,
+            "pending": 170647
+          }
+        },
+        {
+          "elapsed_seconds": 365.8,
+          "load_average": [
+            2.006,
+            2.005,
+            1.56
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 30465,
+            "bookings": 200000,
+            "inbox": 30472,
+            "pending": 169535
+          }
+        },
+        {
+          "elapsed_seconds": 367.81,
+          "load_average": [
+            1.925,
+            1.988,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 31819,
+            "bookings": 200000,
+            "inbox": 31827,
+            "pending": 168181
+          }
+        },
+        {
+          "elapsed_seconds": 369.82,
+          "load_average": [
+            1.925,
+            1.988,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 33037,
+            "bookings": 200000,
+            "inbox": 33043,
+            "pending": 166963
+          }
+        },
+        {
+          "elapsed_seconds": 371.82,
+          "load_average": [
+            1.851,
+            1.971,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 34544,
+            "bookings": 200000,
+            "inbox": 34551,
+            "pending": 165456
+          }
+        },
+        {
+          "elapsed_seconds": 373.83,
+          "load_average": [
+            1.851,
+            1.971,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 36061,
+            "bookings": 200000,
+            "inbox": 36072,
+            "pending": 163939
+          }
+        },
+        {
+          "elapsed_seconds": 375.84,
+          "load_average": [
+            1.851,
+            1.971,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 37376,
+            "bookings": 200000,
+            "inbox": 37384,
+            "pending": 162624
+          }
+        },
+        {
+          "elapsed_seconds": 377.85,
+          "load_average": [
+            1.783,
+            1.955,
+            1.55
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 38871,
+            "bookings": 200000,
+            "inbox": 38883,
+            "pending": 161129
+          }
+        },
+        {
+          "elapsed_seconds": 379.87,
+          "load_average": [
+            1.783,
+            1.955,
+            1.55
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 40322,
+            "bookings": 200000,
+            "inbox": 40330,
+            "pending": 159678
+          }
+        },
+        {
+          "elapsed_seconds": 381.88,
+          "load_average": [
+            1.8,
+            1.956,
+            1.552
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 41781,
+            "bookings": 200000,
+            "inbox": 41789,
+            "pending": 158219
+          }
+        },
+        {
+          "elapsed_seconds": 383.89,
+          "load_average": [
+            1.8,
+            1.956,
+            1.552
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 43321,
+            "bookings": 200000,
+            "inbox": 43328,
+            "pending": 156679
+          }
+        },
+        {
+          "elapsed_seconds": 385.9,
+          "load_average": [
+            1.8,
+            1.956,
+            1.552
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 44727,
+            "bookings": 200000,
+            "inbox": 44734,
+            "pending": 155273
+          }
+        },
+        {
+          "elapsed_seconds": 387.91,
+          "load_average": [
+            1.896,
+            1.973,
+            1.56
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 46189,
+            "bookings": 200000,
+            "inbox": 46199,
+            "pending": 153811
+          }
+        },
+        {
+          "elapsed_seconds": 389.92,
+          "load_average": [
+            1.896,
+            1.973,
+            1.56
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 47479,
+            "bookings": 200000,
+            "inbox": 47488,
+            "pending": 152521
+          }
+        },
+        {
+          "elapsed_seconds": 391.92,
+          "load_average": [
+            1.824,
+            1.957,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 48671,
+            "bookings": 200000,
+            "inbox": 48678,
+            "pending": 151329
+          }
+        },
+        {
+          "elapsed_seconds": 393.94,
+          "load_average": [
+            1.824,
+            1.957,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 49938,
+            "bookings": 200000,
+            "inbox": 49946,
+            "pending": 150062
+          }
+        },
+        {
+          "elapsed_seconds": 395.97,
+          "load_average": [
+            1.824,
+            1.957,
+            1.557
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 51257,
+            "bookings": 200000,
+            "inbox": 51266,
+            "pending": 148743
+          }
+        },
+        {
+          "elapsed_seconds": 397.97,
+          "load_average": [
+            1.758,
+            1.94,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 52509,
+            "bookings": 200000,
+            "inbox": 52516,
+            "pending": 147491
+          }
+        },
+        {
+          "elapsed_seconds": 399.98,
+          "load_average": [
+            1.758,
+            1.94,
+            1.553
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 53613,
+            "bookings": 200000,
+            "inbox": 53620,
+            "pending": 146387
+          }
+        },
+        {
+          "elapsed_seconds": 402.0,
+          "load_average": [
+            1.697,
+            1.925,
+            1.55
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 54726,
+            "bookings": 200000,
+            "inbox": 54733,
+            "pending": 145274
+          }
+        },
+        {
+          "elapsed_seconds": 404.02,
+          "load_average": [
+            1.697,
+            1.925,
+            1.55
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 56091,
+            "bookings": 200000,
+            "inbox": 56101,
+            "pending": 143909
+          }
+        },
+        {
+          "elapsed_seconds": 406.02,
+          "load_average": [
+            1.697,
+            1.925,
+            1.55
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 57406,
+            "bookings": 200000,
+            "inbox": 57414,
+            "pending": 142594
+          }
+        },
+        {
+          "elapsed_seconds": 408.03,
+          "load_average": [
+            2.042,
+            1.993,
+            1.574
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 58766,
+            "bookings": 200000,
+            "inbox": 58772,
+            "pending": 141234
+          }
+        },
+        {
+          "elapsed_seconds": 410.03,
+          "load_average": [
+            2.042,
+            1.993,
+            1.574
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 60289,
+            "bookings": 200000,
+            "inbox": 60295,
+            "pending": 139711
+          }
+        },
+        {
+          "elapsed_seconds": 412.04,
+          "load_average": [
+            2.199,
+            2.026,
+            1.587
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 61581,
+            "bookings": 200000,
+            "inbox": 61589,
+            "pending": 138419
+          }
+        },
+        {
+          "elapsed_seconds": 414.05,
+          "load_average": [
+            2.199,
+            2.026,
+            1.587
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 63002,
+            "bookings": 200000,
+            "inbox": 63012,
+            "pending": 136998
+          }
+        },
+        {
+          "elapsed_seconds": 416.06,
+          "load_average": [
+            2.199,
+            2.026,
+            1.587
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 64458,
+            "bookings": 200000,
+            "inbox": 64466,
+            "pending": 135542
+          }
+        },
+        {
+          "elapsed_seconds": 418.07,
+          "load_average": [
+            2.183,
+            2.026,
+            1.589
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 65894,
+            "bookings": 200000,
+            "inbox": 65902,
+            "pending": 134106
+          }
+        },
+        {
+          "elapsed_seconds": 420.07,
+          "load_average": [
+            2.183,
+            2.026,
+            1.589
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 67297,
+            "bookings": 200000,
+            "inbox": 67307,
+            "pending": 132703
+          }
+        },
+        {
+          "elapsed_seconds": 422.09,
+          "load_average": [
+            2.088,
+            2.009,
+            1.586
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 68382,
+            "bookings": 200000,
+            "inbox": 68393,
+            "pending": 131618
+          }
+        },
+        {
+          "elapsed_seconds": 424.1,
+          "load_average": [
+            2.088,
+            2.009,
+            1.586
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 69613,
+            "bookings": 200000,
+            "inbox": 69621,
+            "pending": 130387
+          }
+        },
+        {
+          "elapsed_seconds": 426.11,
+          "load_average": [
+            2.088,
+            2.009,
+            1.586
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 70896,
+            "bookings": 200000,
+            "inbox": 70907,
+            "pending": 129104
+          }
+        },
+        {
+          "elapsed_seconds": 428.11,
+          "load_average": [
+            2.161,
+            2.025,
+            1.594
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 72236,
+            "bookings": 200000,
+            "inbox": 72244,
+            "pending": 127764
+          }
+        },
+        {
+          "elapsed_seconds": 430.12,
+          "load_average": [
+            2.161,
+            2.025,
+            1.594
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 73634,
+            "bookings": 200000,
+            "inbox": 73641,
+            "pending": 126366
+          }
+        },
+        {
+          "elapsed_seconds": 432.13,
+          "load_average": [
+            2.068,
+            2.008,
+            1.59
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 74898,
+            "bookings": 200000,
+            "inbox": 74907,
+            "pending": 125102
+          }
+        },
+        {
+          "elapsed_seconds": 434.14,
+          "load_average": [
+            2.068,
+            2.008,
+            1.59
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 76083,
+            "bookings": 200000,
+            "inbox": 76094,
+            "pending": 123917
+          }
+        },
+        {
+          "elapsed_seconds": 436.15,
+          "load_average": [
+            2.068,
+            2.008,
+            1.59
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 77503,
+            "bookings": 200000,
+            "inbox": 77510,
+            "pending": 122497
+          }
+        },
+        {
+          "elapsed_seconds": 438.17,
+          "load_average": [
+            2.062,
+            2.008,
+            1.593
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 78821,
+            "bookings": 200000,
+            "inbox": 78827,
+            "pending": 121179
+          }
+        },
+        {
+          "elapsed_seconds": 440.17,
+          "load_average": [
+            2.062,
+            2.008,
+            1.593
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 80250,
+            "bookings": 200000,
+            "inbox": 80258,
+            "pending": 119750
+          }
+        },
+        {
+          "elapsed_seconds": 442.18,
+          "load_average": [
+            2.057,
+            2.007,
+            1.595
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 81697,
+            "bookings": 200000,
+            "inbox": 81705,
+            "pending": 118303
+          }
+        },
+        {
+          "elapsed_seconds": 444.19,
+          "load_average": [
+            2.057,
+            2.007,
+            1.595
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 82951,
+            "bookings": 200000,
+            "inbox": 82959,
+            "pending": 117049
+          }
+        },
+        {
+          "elapsed_seconds": 446.2,
+          "load_average": [
+            2.057,
+            2.007,
+            1.595
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 84415,
+            "bookings": 200000,
+            "inbox": 84424,
+            "pending": 115585
+          }
+        },
+        {
+          "elapsed_seconds": 448.21,
+          "load_average": [
+            2.052,
+            2.007,
+            1.598
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 85680,
+            "bookings": 200000,
+            "inbox": 85686,
+            "pending": 114320
+          }
+        },
+        {
+          "elapsed_seconds": 450.22,
+          "load_average": [
+            2.052,
+            2.007,
+            1.598
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 86718,
+            "bookings": 200000,
+            "inbox": 86724,
+            "pending": 113282
+          }
+        },
+        {
+          "elapsed_seconds": 452.22,
+          "load_average": [
+            2.128,
+            2.023,
+            1.605
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 87932,
+            "bookings": 200000,
+            "inbox": 87938,
+            "pending": 112068
+          }
+        },
+        {
+          "elapsed_seconds": 454.23,
+          "load_average": [
+            2.128,
+            2.023,
+            1.605
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 88974,
+            "bookings": 200000,
+            "inbox": 88981,
+            "pending": 111026
+          }
+        },
+        {
+          "elapsed_seconds": 456.24,
+          "load_average": [
+            2.128,
+            2.023,
+            1.605
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 90114,
+            "bookings": 200000,
+            "inbox": 90121,
+            "pending": 109886
+          }
+        },
+        {
+          "elapsed_seconds": 458.25,
+          "load_average": [
+            2.118,
+            2.023,
+            1.608
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 91435,
+            "bookings": 200000,
+            "inbox": 91442,
+            "pending": 108565
+          }
+        },
+        {
+          "elapsed_seconds": 460.26,
+          "load_average": [
+            2.118,
+            2.023,
+            1.608
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 92795,
+            "bookings": 200000,
+            "inbox": 92799,
+            "pending": 107205
+          }
+        },
+        {
+          "elapsed_seconds": 462.27,
+          "load_average": [
+            2.269,
+            2.056,
+            1.621
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 94181,
+            "bookings": 200000,
+            "inbox": 94194,
+            "pending": 105819
+          }
+        },
+        {
+          "elapsed_seconds": 464.28,
+          "load_average": [
+            2.269,
+            2.056,
+            1.621
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 95616,
+            "bookings": 200000,
+            "inbox": 95618,
+            "pending": 104384
+          }
+        },
+        {
+          "elapsed_seconds": 466.28,
+          "load_average": [
+            2.269,
+            2.056,
+            1.621
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 96953,
+            "bookings": 200000,
+            "inbox": 96968,
+            "pending": 103047
+          }
+        },
+        {
+          "elapsed_seconds": 468.29,
+          "load_average": [
+            2.167,
+            2.039,
+            1.618
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 98283,
+            "bookings": 200000,
+            "inbox": 98290,
+            "pending": 101717
+          }
+        },
+        {
+          "elapsed_seconds": 470.3,
+          "load_average": [
+            2.167,
+            2.039,
+            1.618
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 99475,
+            "bookings": 200000,
+            "inbox": 99484,
+            "pending": 100525
+          }
+        },
+        {
+          "elapsed_seconds": 472.31,
+          "load_average": [
+            2.153,
+            2.038,
+            1.62
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 100889,
+            "bookings": 200000,
+            "inbox": 100897,
+            "pending": 99111
+          }
+        },
+        {
+          "elapsed_seconds": 474.32,
+          "load_average": [
+            2.153,
+            2.038,
+            1.62
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 102139,
+            "bookings": 200000,
+            "inbox": 102145,
+            "pending": 97861
+          }
+        },
+        {
+          "elapsed_seconds": 476.32,
+          "load_average": [
+            2.06,
+            2.02,
+            1.617
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 103380,
+            "bookings": 200000,
+            "inbox": 103387,
+            "pending": 96620
+          }
+        },
+        {
+          "elapsed_seconds": 478.33,
+          "load_average": [
+            2.06,
+            2.02,
+            1.617
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 104724,
+            "bookings": 200000,
+            "inbox": 104733,
+            "pending": 95276
+          }
+        },
+        {
+          "elapsed_seconds": 480.37,
+          "load_average": [
+            2.06,
+            2.02,
+            1.617
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 105946,
+            "bookings": 200000,
+            "inbox": 105958,
+            "pending": 94054
+          }
+        },
+        {
+          "elapsed_seconds": 482.38,
+          "load_average": [
+            1.975,
+            2.003,
+            1.613
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 107205,
+            "bookings": 200000,
+            "inbox": 107211,
+            "pending": 92795
+          }
+        },
+        {
+          "elapsed_seconds": 484.39,
+          "load_average": [
+            1.975,
+            2.003,
+            1.613
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 108525,
+            "bookings": 200000,
+            "inbox": 108534,
+            "pending": 91475
+          }
+        },
+        {
+          "elapsed_seconds": 486.4,
+          "load_average": [
+            2.138,
+            2.036,
+            1.626
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 109715,
+            "bookings": 200000,
+            "inbox": 109724,
+            "pending": 90285
+          }
+        },
+        {
+          "elapsed_seconds": 488.41,
+          "load_average": [
+            2.138,
+            2.036,
+            1.626
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 111049,
+            "bookings": 200000,
+            "inbox": 111056,
+            "pending": 88951
+          }
+        },
+        {
+          "elapsed_seconds": 490.42,
+          "load_average": [
+            2.138,
+            2.036,
+            1.626
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 112177,
+            "bookings": 200000,
+            "inbox": 112184,
+            "pending": 87823
+          }
+        },
+        {
+          "elapsed_seconds": 492.43,
+          "load_average": [
+            2.046,
+            2.019,
+            1.623
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 113204,
+            "bookings": 200000,
+            "inbox": 113213,
+            "pending": 86796
+          }
+        },
+        {
+          "elapsed_seconds": 494.44,
+          "load_average": [
+            2.046,
+            2.019,
+            1.623
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 114641,
+            "bookings": 200000,
+            "inbox": 114648,
+            "pending": 85359
+          }
+        },
+        {
+          "elapsed_seconds": 496.47,
+          "load_average": [
+            2.042,
+            2.018,
+            1.625
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 115983,
+            "bookings": 200000,
+            "inbox": 115993,
+            "pending": 84017
+          }
+        },
+        {
+          "elapsed_seconds": 498.48,
+          "load_average": [
+            2.042,
+            2.018,
+            1.625
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 117384,
+            "bookings": 200000,
+            "inbox": 117396,
+            "pending": 82616
+          }
+        },
+        {
+          "elapsed_seconds": 500.49,
+          "load_average": [
+            2.042,
+            2.018,
+            1.625
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 118760,
+            "bookings": 200000,
+            "inbox": 118770,
+            "pending": 81240
+          }
+        },
+        {
+          "elapsed_seconds": 502.5,
+          "load_average": [
+            1.959,
+            2.001,
+            1.622
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 120193,
+            "bookings": 200000,
+            "inbox": 120201,
+            "pending": 79807
+          }
+        },
+        {
+          "elapsed_seconds": 504.51,
+          "load_average": [
+            1.959,
+            2.001,
+            1.622
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 121675,
+            "bookings": 200000,
+            "inbox": 121682,
+            "pending": 78325
+          }
+        },
+        {
+          "elapsed_seconds": 506.51,
+          "load_average": [
+            1.882,
+            1.984,
+            1.619
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 123100,
+            "bookings": 200000,
+            "inbox": 123108,
+            "pending": 76900
+          }
+        },
+        {
+          "elapsed_seconds": 508.52,
+          "load_average": [
+            1.882,
+            1.984,
+            1.619
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 124458,
+            "bookings": 200000,
+            "inbox": 124469,
+            "pending": 75542
+          }
+        },
+        {
+          "elapsed_seconds": 510.53,
+          "load_average": [
+            1.882,
+            1.984,
+            1.619
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 125916,
+            "bookings": 200000,
+            "inbox": 125930,
+            "pending": 74084
+          }
+        },
+        {
+          "elapsed_seconds": 512.54,
+          "load_average": [
+            1.972,
+            2.001,
+            1.626
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 127251,
+            "bookings": 200000,
+            "inbox": 127259,
+            "pending": 72749
+          }
+        },
+        {
+          "elapsed_seconds": 514.55,
+          "load_average": [
+            1.972,
+            2.001,
+            1.626
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 128700,
+            "bookings": 200000,
+            "inbox": 128712,
+            "pending": 71300
+          }
+        },
+        {
+          "elapsed_seconds": 516.56,
+          "load_average": [
+            2.054,
+            2.018,
+            1.634
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 130091,
+            "bookings": 200000,
+            "inbox": 130104,
+            "pending": 69909
+          }
+        },
+        {
+          "elapsed_seconds": 518.61,
+          "load_average": [
+            2.054,
+            2.018,
+            1.634
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 131265,
+            "bookings": 200000,
+            "inbox": 131270,
+            "pending": 68735
+          }
+        },
+        {
+          "elapsed_seconds": 520.62,
+          "load_average": [
+            2.054,
+            2.018,
+            1.634
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 132424,
+            "bookings": 200000,
+            "inbox": 132430,
+            "pending": 67576
+          }
+        },
+        {
+          "elapsed_seconds": 522.62,
+          "load_average": [
+            1.97,
+            2.0,
+            1.631
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 133507,
+            "bookings": 200000,
+            "inbox": 133513,
+            "pending": 66493
+          }
+        },
+        {
+          "elapsed_seconds": 524.63,
+          "load_average": [
+            1.97,
+            2.0,
+            1.631
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 134774,
+            "bookings": 200000,
+            "inbox": 134787,
+            "pending": 65226
+          }
+        },
+        {
+          "elapsed_seconds": 526.64,
+          "load_average": [
+            1.892,
+            1.983,
+            1.627
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 136279,
+            "bookings": 200000,
+            "inbox": 136289,
+            "pending": 63721
+          }
+        },
+        {
+          "elapsed_seconds": 528.65,
+          "load_average": [
+            1.892,
+            1.983,
+            1.627
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 137511,
+            "bookings": 200000,
+            "inbox": 137522,
+            "pending": 62489
+          }
+        },
+        {
+          "elapsed_seconds": 530.65,
+          "load_average": [
+            1.892,
+            1.983,
+            1.627
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 138755,
+            "bookings": 200000,
+            "inbox": 138763,
+            "pending": 61245
+          }
+        },
+        {
+          "elapsed_seconds": 532.66,
+          "load_average": [
+            1.82,
+            1.967,
+            1.624
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 140177,
+            "bookings": 200000,
+            "inbox": 140189,
+            "pending": 59823
+          }
+        },
+        {
+          "elapsed_seconds": 534.67,
+          "load_average": [
+            1.82,
+            1.967,
+            1.624
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 141139,
+            "bookings": 200000,
+            "inbox": 141149,
+            "pending": 58861
+          }
+        },
+        {
+          "elapsed_seconds": 536.69,
+          "load_average": [
+            1.915,
+            1.984,
+            1.632
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 142611,
+            "bookings": 200000,
+            "inbox": 142618,
+            "pending": 57389
+          }
+        },
+        {
+          "elapsed_seconds": 538.69,
+          "load_average": [
+            1.915,
+            1.984,
+            1.632
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 143948,
+            "bookings": 200000,
+            "inbox": 143957,
+            "pending": 56052
+          }
+        },
+        {
+          "elapsed_seconds": 540.7,
+          "load_average": [
+            1.915,
+            1.984,
+            1.632
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 145243,
+            "bookings": 200000,
+            "inbox": 145250,
+            "pending": 54757
+          }
+        },
+        {
+          "elapsed_seconds": 542.71,
+          "load_average": [
+            1.922,
+            1.985,
+            1.634
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 146645,
+            "bookings": 200000,
+            "inbox": 146656,
+            "pending": 53355
+          }
+        },
+        {
+          "elapsed_seconds": 544.72,
+          "load_average": [
+            1.922,
+            1.985,
+            1.634
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 147901,
+            "bookings": 200000,
+            "inbox": 147911,
+            "pending": 52099
+          }
+        },
+        {
+          "elapsed_seconds": 546.73,
+          "load_average": [
+            1.848,
+            1.968,
+            1.631
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 148994,
+            "bookings": 200000,
+            "inbox": 148999,
+            "pending": 51006
+          }
+        },
+        {
+          "elapsed_seconds": 548.74,
+          "load_average": [
+            1.848,
+            1.968,
+            1.631
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 150488,
+            "bookings": 200000,
+            "inbox": 150496,
+            "pending": 49512
+          }
+        },
+        {
+          "elapsed_seconds": 550.74,
+          "load_average": [
+            1.848,
+            1.968,
+            1.631
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 151464,
+            "bookings": 200000,
+            "inbox": 151468,
+            "pending": 48536
+          }
+        },
+        {
+          "elapsed_seconds": 552.77,
+          "load_average": [
+            1.779,
+            1.952,
+            1.627
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 152769,
+            "bookings": 200000,
+            "inbox": 152776,
+            "pending": 47231
+          }
+        },
+        {
+          "elapsed_seconds": 554.78,
+          "load_average": [
+            1.779,
+            1.952,
+            1.627
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 154061,
+            "bookings": 200000,
+            "inbox": 154070,
+            "pending": 45939
+          }
+        },
+        {
+          "elapsed_seconds": 556.79,
+          "load_average": [
+            1.877,
+            1.97,
+            1.635
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 155644,
+            "bookings": 200000,
+            "inbox": 155654,
+            "pending": 44356
+          }
+        },
+        {
+          "elapsed_seconds": 558.8,
+          "load_average": [
+            1.877,
+            1.97,
+            1.635
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 157057,
+            "bookings": 200000,
+            "inbox": 157068,
+            "pending": 42943
+          }
+        },
+        {
+          "elapsed_seconds": 560.81,
+          "load_average": [
+            1.877,
+            1.97,
+            1.635
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 158343,
+            "bookings": 200000,
+            "inbox": 158353,
+            "pending": 41657
+          }
+        },
+        {
+          "elapsed_seconds": 562.81,
+          "load_average": [
+            1.968,
+            1.987,
+            1.643
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 159715,
+            "bookings": 200000,
+            "inbox": 159724,
+            "pending": 40285
+          }
+        },
+        {
+          "elapsed_seconds": 564.82,
+          "load_average": [
+            1.968,
+            1.987,
+            1.643
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 161160,
+            "bookings": 200000,
+            "inbox": 161170,
+            "pending": 38840
+          }
+        },
+        {
+          "elapsed_seconds": 566.84,
+          "load_average": [
+            1.971,
+            1.988,
+            1.645
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 162393,
+            "bookings": 200000,
+            "inbox": 162407,
+            "pending": 37607
+          }
+        },
+        {
+          "elapsed_seconds": 568.84,
+          "load_average": [
+            1.971,
+            1.988,
+            1.645
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 163694,
+            "bookings": 200000,
+            "inbox": 163706,
+            "pending": 36306
+          }
+        },
+        {
+          "elapsed_seconds": 570.85,
+          "load_average": [
+            1.971,
+            1.988,
+            1.645
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 164830,
+            "bookings": 200000,
+            "inbox": 164841,
+            "pending": 35170
+          }
+        },
+        {
+          "elapsed_seconds": 572.86,
+          "load_average": [
+            2.053,
+            2.005,
+            1.652
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 166190,
+            "bookings": 200000,
+            "inbox": 166201,
+            "pending": 33810
+          }
+        },
+        {
+          "elapsed_seconds": 574.87,
+          "load_average": [
+            2.053,
+            2.005,
+            1.652
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 167692,
+            "bookings": 200000,
+            "inbox": 167699,
+            "pending": 32308
+          }
+        },
+        {
+          "elapsed_seconds": 576.88,
+          "load_average": [
+            1.969,
+            1.988,
+            1.648
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 169068,
+            "bookings": 200000,
+            "inbox": 169077,
+            "pending": 30932
+          }
+        },
+        {
+          "elapsed_seconds": 578.89,
+          "load_average": [
+            1.969,
+            1.988,
+            1.648
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 170595,
+            "bookings": 200000,
+            "inbox": 170599,
+            "pending": 29405
+          }
+        },
+        {
+          "elapsed_seconds": 580.89,
+          "load_average": [
+            1.969,
+            1.988,
+            1.648
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 171919,
+            "bookings": 200000,
+            "inbox": 171924,
+            "pending": 28081
+          }
+        },
+        {
+          "elapsed_seconds": 582.91,
+          "load_average": [
+            2.212,
+            2.038,
+            1.667
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 173183,
+            "bookings": 200000,
+            "inbox": 173189,
+            "pending": 26817
+          }
+        },
+        {
+          "elapsed_seconds": 584.92,
+          "load_average": [
+            2.212,
+            2.038,
+            1.667
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 174650,
+            "bookings": 200000,
+            "inbox": 174660,
+            "pending": 25350
+          }
+        },
+        {
+          "elapsed_seconds": 586.92,
+          "load_average": [
+            2.115,
+            2.021,
+            1.663
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 176005,
+            "bookings": 200000,
+            "inbox": 176018,
+            "pending": 23995
+          }
+        },
+        {
+          "elapsed_seconds": 588.93,
+          "load_average": [
+            2.115,
+            2.021,
+            1.663
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 177584,
+            "bookings": 200000,
+            "inbox": 177590,
+            "pending": 22416
+          }
+        },
+        {
+          "elapsed_seconds": 590.94,
+          "load_average": [
+            2.115,
+            2.021,
+            1.663
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 178969,
+            "bookings": 200000,
+            "inbox": 178980,
+            "pending": 21031
+          }
+        },
+        {
+          "elapsed_seconds": 592.95,
+          "load_average": [
+            2.105,
+            2.02,
+            1.665
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 180090,
+            "bookings": 200000,
+            "inbox": 180097,
+            "pending": 19910
+          }
+        },
+        {
+          "elapsed_seconds": 594.96,
+          "load_average": [
+            2.105,
+            2.02,
+            1.665
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 181360,
+            "bookings": 200000,
+            "inbox": 181373,
+            "pending": 18640
+          }
+        },
+        {
+          "elapsed_seconds": 596.97,
+          "load_average": [
+            2.017,
+            2.003,
+            1.661
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 182720,
+            "bookings": 200000,
+            "inbox": 182728,
+            "pending": 17280
+          }
+        },
+        {
+          "elapsed_seconds": 598.98,
+          "load_average": [
+            2.017,
+            2.003,
+            1.661
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 184264,
+            "bookings": 200000,
+            "inbox": 184271,
+            "pending": 15736
+          }
+        },
+        {
+          "elapsed_seconds": 600.99,
+          "load_average": [
+            2.017,
+            2.003,
+            1.661
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 185624,
+            "bookings": 200000,
+            "inbox": 185633,
+            "pending": 14376
+          }
+        },
+        {
+          "elapsed_seconds": 603.2,
+          "load_average": [
+            1.935,
+            1.986,
+            1.657
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 186594,
+            "bookings": 200000,
+            "inbox": 186600,
+            "pending": 13406
+          }
+        },
+        {
+          "elapsed_seconds": 605.23,
+          "load_average": [
+            1.935,
+            1.986,
+            1.657
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 187201,
+            "bookings": 200000,
+            "inbox": 187211,
+            "pending": 12799
+          }
+        },
+        {
+          "elapsed_seconds": 607.24,
+          "load_average": [
+            2.181,
+            2.036,
+            1.675
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 187984,
+            "bookings": 200000,
+            "inbox": 187993,
+            "pending": 12016
+          }
+        },
+        {
+          "elapsed_seconds": 609.25,
+          "load_average": [
+            2.181,
+            2.036,
+            1.675
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 189114,
+            "bookings": 200000,
+            "inbox": 189122,
+            "pending": 10886
+          }
+        },
+        {
+          "elapsed_seconds": 611.26,
+          "load_average": [
+            2.181,
+            2.036,
+            1.675
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 190390,
+            "bookings": 200000,
+            "inbox": 190397,
+            "pending": 9610
+          }
+        },
+        {
+          "elapsed_seconds": 613.27,
+          "load_average": [
+            2.086,
+            2.019,
+            1.671
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 191636,
+            "bookings": 200000,
+            "inbox": 191642,
+            "pending": 8364
+          }
+        },
+        {
+          "elapsed_seconds": 615.28,
+          "load_average": [
+            2.086,
+            2.019,
+            1.671
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 192939,
+            "bookings": 200000,
+            "inbox": 192946,
+            "pending": 7061
+          }
+        },
+        {
+          "elapsed_seconds": 617.29,
+          "load_average": [
+            1.999,
+            2.001,
+            1.667
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 194303,
+            "bookings": 200000,
+            "inbox": 194310,
+            "pending": 5697
+          }
+        },
+        {
+          "elapsed_seconds": 619.3,
+          "load_average": [
+            1.999,
+            2.001,
+            1.667
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 195285,
+            "bookings": 200000,
+            "inbox": 195293,
+            "pending": 4715
+          }
+        },
+        {
+          "elapsed_seconds": 621.31,
+          "load_average": [
+            1.999,
+            2.001,
+            1.667
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 196353,
+            "bookings": 200000,
+            "inbox": 196361,
+            "pending": 3647
+          }
+        },
+        {
+          "elapsed_seconds": 623.32,
+          "load_average": [
+            1.918,
+            1.984,
+            1.663
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 197456,
+            "bookings": 200000,
+            "inbox": 197463,
+            "pending": 2544
+          }
+        },
+        {
+          "elapsed_seconds": 625.33,
+          "load_average": [
+            1.918,
+            1.984,
+            1.663
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 198591,
+            "bookings": 200000,
+            "inbox": 198600,
+            "pending": 1409
+          }
+        },
+        {
+          "elapsed_seconds": 627.35,
+          "load_average": [
+            1.845,
+            1.968,
+            1.659
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 199850,
+            "bookings": 200000,
+            "inbox": 199858,
+            "pending": 150
+          }
+        },
+        {
+          "elapsed_seconds": 629.36,
+          "load_average": [
+            1.845,
+            1.968,
+            1.659
+          ],
+          "phase": "drain",
+          "totals": {
+            "acked": 200000,
+            "bookings": 200000,
+            "inbox": 200000,
+            "pending": 0
+          }
+        }
+      ],
+      "peak_load_average_1m_5m_15m": [
+        3.425,
+        2.092,
+        1.675
+      ]
+    },
+    "target": "http://booking:8000",
+    "timing": {
+      "elapsed_seconds": 633.194,
+      "issue_elapsed_seconds": 313.526,
+      "latency_ms": {
+        "max": 1883.962,
+        "p50": 60.428,
+        "p95": 326.57,
+        "p99": 590.765
+      },
+      "post_throughput_per_second": 637.905
+    },
+    "workload": {
+      "concurrency": 64,
+      "count": 200000,
+      "delivery": "real HTTP loopback to durable simulated guest",
+      "fresh_target_required": true,
+      "guest": "scale@example.test",
+      "identity_reconciliation": "targeted state lookup; at most one identical POST after confirmed absence and healthy service",
+      "offline_first": true,
+      "reservation_id_pattern": "SCALE-{index:06d}",
+      "retry_policy": "No general retries; at most one identical replay after targeted absence and HTTP 200 health"
+    }
+  },
+  "forced_restart": {
+    "result": "PASS",
+    "totals_after_restart": {
+      "bookings": 200000,
+      "pending": 0,
+      "acked": 200000,
+      "inbox": 200000
+    },
+    "unique_delivery_ids": 200000,
+    "unique_reservation_ids": 200000,
+    "unique_confirmation_codes": 200000,
+    "lookup_checks": 5,
+    "verification_seconds": 5.117
+  },
+  "ui_backend_outage": {
+    "result": "PASS",
+    "actual_docker_backend_stop_restart": true,
+    "poll_attempts_during_6_5_second_outage": 3,
+    "actions_disabled_while_disconnected": true,
+    "draft_preserved": true,
+    "automatic_reconnection": true
+  }
+}

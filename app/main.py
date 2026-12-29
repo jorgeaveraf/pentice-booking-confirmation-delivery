@@ -54,6 +54,7 @@ def create_app(
                 base=retry_base or float(os.getenv("RETRY_BASE_SECONDS", "1")),
                 cap=retry_cap or float(os.getenv("RETRY_CAP_SECONDS", "30")),
                 workers=int(os.getenv("DISPATCH_WORKERS", "32")),
+                available=lambda: app.state.guest.online,
             )
             app.state.dispatcher = dispatcher
             if start_worker:
@@ -137,6 +138,7 @@ def create_app(
     @app.patch("/demo/guest")
     async def control_guest(control: GuestControl):
         await app.state.guest.set_control(control.model_dump(exclude_none=True))
+        app.state.dispatcher.notify_availability()
         return guest_view()
 
     @app.get("/demo/state")
@@ -168,6 +170,12 @@ def create_app(
                 "limit": limit,
                 "offset": offset,
                 "nextOffset": offset + limit if offset + limit < len(repository.records) else None,
+            },
+            "delivery": {
+                "paused": not app.state.guest.online,
+                "reason": "guest_offline" if not app.state.guest.online else None,
+                "parked": len(app.state.dispatcher.parked),
+                "nextProbeSeconds": app.state.dispatcher.probe_interval,
             },
         }
 

@@ -46,3 +46,11 @@ The source hashes in the aggregate match the measured container's repository/dom
 The first command tests functionality and rendered UI. The second measures a seeded queue and a mixed HTTP workload. The third creates and delivers 200,000 distinct bookings, checks all recipient identities, force-stops the owner, and independently scans persisted results after restart. Each command uses a separate Compose project and cleans only that project's containers/volumes. No real messages are sent.
 
 The default mixed HTTP workload replays one booking; it must never be presented as distinct booking ingestion. The full scale driver distinguishes logical bookings, primary POST attempts, recovered uncertain outcomes, monitor requests, verification pages and lookup checks.
+
+## Known-offline backlog regression (29 December)
+
+`OFFLINE_FIRST=1 ./scripts/scale_check.sh` created 200,000 distinct reservations with the guest explicitly offline. The full booking scan found zero attempts on every record, 200,000 parked identities and no guest inbox effects. A further two-second hold left totals unchanged and a sampled attempt counter at zero. Reconnecting then drained all 200,000 deliveries through real loopback HTTP and durable ACKs; zero raw transport errors, recovery POSTs or duplicate identities. SIGKILL/restart followed by an independent full scan preserved all 200,000.
+
+The run took633.194seconds overall:313.526seconds issuing reservations while offline and315.613seconds draining after resumption; the remaining time includes verification/control work. Its637.905newPOSTs/second is the offline-admission phase, **not** simultaneous create-and-deliver throughput and not a directly comparable replacement for the earlier319.902figure. Both runs use a1CPU/1GiBserver and64concurrentclients on the same shared Mac Docker environment. See [offline-results.json](offline-results.json) for source hashes, raw counters, identities and restart evidence.
+
+The local simulator supplies a trustworthy availability predicate. This does not assert that an arbitrary email provider can detect whether a human recipient is online. Unknown transport failures and missing ACKs still retry.

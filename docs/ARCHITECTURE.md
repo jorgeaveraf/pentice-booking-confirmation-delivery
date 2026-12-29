@@ -18,6 +18,8 @@ The sender journal atomically records each booking's creation together with its 
 4. The guest uses the stable delivery ID to save one inbox item. It returns a correlated positive acknowledgement only after its journal commit; repeats return another ACK without another inbox item.
 5. The sender validates that ACK and persists its acknowledged state. Missing/invalid replies leave pending work; retry delay is capped, retry count is not.
 
+The simulator exposes a trustworthy local availability predicate. When it is known offline, the dispatcher parks delivery identities before persisting an attempt or making HTTP calls. One shared watcher checks eligibility at most every five seconds; the durable online control signals immediate resumption. Startup reconstructs the parked set from the persisted pending records and availability flag. Unknown network failures while eligibility is online retain the indefinite retry policy. This is not inferred availability for an arbitrary external messaging provider. An attempt already in flight when availability changes may still settle.
+
 Transport attempts can repeat. Exactly one persisted inbox effect is the tested interpretation of no duplicate confirmation. No exactly-once packet reception or arbitrary external side-effect atomicity is promised.
 
 ## Startup, termination and file migration
@@ -31,6 +33,8 @@ Shutdown first stops delivery coroutines, then drains accepted journal writes. F
 ## Bounded UI and deployment
 
 `GET /demo/state` returns at most1000 records per page, defaults to50, and returns aggregate counters without scanning the inventory. A focused reservation is an indexed lookup. The booking desk uses those APIs, preserves its focused record and shows operational identities only in a disclosure.
+
+The backend connection has its own state, separate from guest availability. Failed UI polls back off to 2, 4, 8 and 15 seconds, preserve the input draft and last observed records, and disable mutations until a successful poll. These eligibility/connection checks do not increment delivery attempts.
 
 One Docker Compose command builds/starts the production image. Browser and test dependencies are separate image stages. Default Compose binds localhost and retains a named volume. Tests use separate project names/volumes and resource caps.
 

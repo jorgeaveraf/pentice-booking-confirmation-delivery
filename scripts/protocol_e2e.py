@@ -38,13 +38,16 @@ with httpx.Client(base_url=BASE, timeout=5, trust_env=False) as client:
         response = client.post("/bookings", json=PAYLOAD)
         assert response.status_code == 201
         assert "confirmationCode" not in response.json()
-        current = wait(client, lambda s: booking(s)["attempts"] >= 2)
+        current = wait(client, lambda s: s["delivery"]["paused"] and s["delivery"]["parked"] == 1)
+        time.sleep(4.3)
+        current = state(client)
+        assert booking(current)["attempts"] == 0
         assert not current["guest"]["inbox"]
         assert booking(current)["status"] == "PENDING"
     elif phase == "lost-ack":
         current = state(client)
         original = booking(current)
-        assert original["status"] == "PENDING" and original["attempts"] >= 2
+        assert original["status"] == "PENDING" and original["attempts"] == 0
         client.patch("/demo/guest", json={"online": True, "dropNextAck": True}).raise_for_status()
         current = wait(client, lambda s: len(s["guest"]["inbox"]) == 1)
         assert booking(current)["status"] == "PENDING"

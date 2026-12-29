@@ -31,12 +31,14 @@ with sync_playwright() as p:
     expect(page.locator("#metric-guest")).to_contain_text("offline")
     identity = "R-UI-E2E"
     page.locator("#reservation-id").fill(identity)
-    page.locator("#booking-form").get_by_role("button").click()
+    page.locator("#create-booking").click()
     expect(page.locator("#booking-message")).to_contain_text(identity)
     page.locator("#delivery-details > summary").click()
     row = page.locator("#booking-rows tr").filter(has_text=identity)
     expect(row).to_contain_text("PENDING")
-    expect(row.locator("td").nth(3)).not_to_have_text("0", timeout=10000)
+    expect(row.locator("td").nth(3)).to_have_text("0")
+    page.wait_for_timeout(4300)
+    expect(row.locator("td").nth(3)).to_have_text("0")
     page.locator("#drop-ack").click()
     expect(page.locator("#drop-ack")).to_have_attribute("aria-pressed", "true")
     page.locator("#online-toggle").click()
@@ -60,7 +62,7 @@ with sync_playwright() as p:
       function rgb(s) { return s.match(/[\\d.]+/g).slice(0,3).map(Number); }
       function lum(c) { return c.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4})
         .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0); }
-      return ['#reservation-id','#create-booking','.intro-copy'].map(selector=>{
+      return ['#reservation-id','#create-booking','.desk-note'].map(selector=>{
         const s=getComputedStyle(document.querySelector(selector));
         const fg=lum(rgb(s.color));
         let el=document.querySelector(selector), bg;
