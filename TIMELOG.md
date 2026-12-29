@@ -63,3 +63,19 @@ Some initial setup in this turn preceded00:24:03Z and was not instrumented; it i
 | 2026-12-29T21:40:55Z | 2026-12-29T21:53:57.621793+00:00 | Inspected public Pentice identity and current UI; replaced invented monogram/dark palette with attributed public mark and local licensed fonts; moved primary action into prefilled form; separated normal/interrupted scenarios; actual receiver-only confirmation, accessible progress and prominent backend outage alert;50Docker tests plus actual restart/Chromium E2E, mobile/keyboard/contrast checks and real backend stop/restart; normal localhost refreshed with exact persisted data comparison |
 
 This interval includes build/test waits and bounded worker assistance without double-counting parallel time. Initial screenshot reading and setup immediately before the instrumented checkpoint were not timed and are not asserted to be zero. The first new E2E test had an obsolete selector; it was corrected and the full suite passed afterward. No backend delivery/storage change, new200kbenchmark, remote, publication or branch promotion in this iteration. The previous scale evidence remains the separately measured result recorded above. Only the regular localhost demo remains running.
+
+## Browser cache coherence
+
+| First instrumented checkpoint | End/checkpoint | Work and verification |
+| --- | --- | --- |
+| 2026-12-29T21:56:46Z | 2026-12-29T22:03:37Z | Content-derived CSS/JS revisions and no-store document/static policy;52host/Docker tests and full restart/Chromium E2E; historical cached f50af29 assets retained in one browser context, ordinary reload loads current version and completes one booking; current localhost headers and unchanged data verified |
+
+This records the elapsed cache follow-up including waits. The user had already restored their tab with a forced reload; the additional regression used a seeded browser cache, not their private profile. Capture inventory was reset and its helper release confirmed. No remote/publication or delivery/storage algorithm change.
+
+## User-directed session workflow and premium UI refinement
+
+| First instrumented checkpoint | End/checkpoint | Scope and verification |
+| --- | --- | --- |
+| 2026-12-29T22:03:37Z | 2026-12-29T22:29:35.665248+00:00 | Single-shot temporary toast; explicit inert Standard/offline/lost-reply choices; one primary send/prepare action; browser session counters/reset preserving pending/history; unified paginated activity with inspector and lookup dialogs; typography/spacing/mobile polish;52Docker tests plus full restart/Chromium E2E, final browser rerun, cache-upgrade regression, actual backend stop/restart, and normal localhost data/identity/render check |
+
+Elapsed interval includes bounded parallel style/test assistance and all build/test waits without double counting. An owned old regression container initially occupied the preview port; it was removed before testing the new image. One cache test expected the old ready-state copy and was updated; the current regression then passed. The final timeline marker correction was verified by an added browser assertion and rerun. Only the regular localhost demo remains running; all isolated test volumes were removed. No new bulk benchmark, database, remote, publication or branch promotion. Detailed AI_LOG.md remains ignored.

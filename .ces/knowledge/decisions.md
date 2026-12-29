@@ -29,3 +29,10 @@
 
 - Do not consume delivery attempts while the local guest is known offline. Park pending identities, preserve historic counters and resume on the online signal or one shared fallback eligibility check. Do not disable retries for unknown failures or lost ACKs.
 - Keep guest availability distinct from backend reachability. Backend outage disables mutations and spaces connection checks while preserving the draft. Validate by stopping the actual isolated container, not only intercepting browser traffic.
+
+## Explicit demo scenarios and session-scoped activity
+
+- Replacing the ambiguous interrupted-delivery creation button: native radio selection only configures the next example; the one primary form action explicitly creates a booking. Standard, offline and lost-reply cases explain their expected outcomes before execution.
+- Completion toast is temporary (six seconds) and emitted once per completed delivery, while durable status/receipt remain visible. New booking only prepares the form; do not create implicitly or advance its reference while still displaying the previous result.
+- New session resets browser-owned IDs/counters in localStorage, not the authoritative file-backed repositories. Preserve pending work and all history; old waiting deliveries remain recoverable through Review. Do not call this a backend purge or reset stored identities.
+- One paginated activity table merges booking, guest, status, attempts and copy count. Inspector/search dialogs replace nested native disclosures and repeated inbox/history lists.

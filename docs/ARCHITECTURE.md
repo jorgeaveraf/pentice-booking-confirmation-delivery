@@ -32,7 +32,7 @@ Shutdown first stops delivery coroutines, then drains accepted journal writes. F
 
 ## Bounded UI and deployment
 
-`GET /demo/state` returns at most1000 records per page, defaults to50, and returns aggregate counters without scanning the inventory. A focused reservation is an indexed lookup. The booking desk uses those APIs, preserves its focused record and shows operational identities only in a disclosure.
+`GET /demo/state` returns at most1000 records per page, defaults to50, and returns aggregate counters without scanning the inventory. A focused reservation is an indexed lookup. The booking desk uses those APIs and preserves the displayed booking reference until a deliberate new-booking preparation. A single activity table combines status, attempt count and guest-copy count; raw delivery identity and event times appear in the Review inspector. Browser-owned session metadata is kept in localStorage, while the authoritative reservations and inbox remain server-side. New session clears only the local counter/view scope, preserving pending delivery and history.
 
 The backend connection has its own state, separate from guest availability. Failed UI polls back off to 2, 4, 8 and 15 seconds, preserve the input draft and last observed records, and disable mutations until a successful poll. These eligibility/connection checks do not increment delivery attempts.
 

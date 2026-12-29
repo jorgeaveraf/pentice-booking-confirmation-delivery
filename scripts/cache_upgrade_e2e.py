@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import threading
 import uuid
@@ -51,6 +50,7 @@ LEGACY_ASSETS = {
     "/static/style.css": historical_asset("style.css"),
     "/static/app.js": historical_asset("app.js"),
 }
+LEGACY_HTML = historical_asset("index.html")
 
 
 class CacheProxy(ThreadingHTTPServer):
@@ -81,15 +81,12 @@ class CacheProxyHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parts = urlsplit(self.path)
         if parts.path == "/" and not parts.query:
-            status, headers, body = self.forward_to_backend("GET")
-            if status == 200 and self.proxy.legacy_mode:
-                html = body.decode("utf-8")
-                html = re.sub(
-                    r"(/static/(?:style\.css|app\.js))\?v=[^\"']+",
-                    r"\1",
-                    html,
-                )
-                body = html.encode("utf-8")
+            if self.proxy.legacy_mode:
+                status = 200
+                headers = [("Content-Type", "text/html; charset=utf-8")]
+                body = LEGACY_HTML
+            else:
+                status, headers, body = self.forward_to_backend("GET")
             headers = [(name, value) for name, value in headers if name.lower() != "cache-control"]
             headers.append(("Cache-Control", "no-store"))
             headers.append(("X-Pentice-Test-HTML", "legacy-assets" if self.proxy.legacy_mode else "current"))
@@ -240,13 +237,13 @@ try:
         assert any("style.css?v=" in item for item in current_resources), current_resources
         assert any("app.js?v=" in item for item in current_resources), current_resources
         assert not any(item in {"/static/style.css", "/static/app.js"} for item in current_resources), current_resources
-        expect(page.locator("#sender-status")).to_have_text("Ready when you are.")
+        expect(page.locator("#sender-status")).to_have_text("Ready to send.")
 
         reservation_id = f"R-CACHE-{uuid.uuid4().hex[:12].upper()}"
         page.locator("#reservation-id").fill(reservation_id)
         page.locator("#guest-address").fill("cache-regression@example.test")
         page.locator("#create-booking").click()
-        expect(page.locator("#sender-status")).to_have_text("Confirmed", timeout=20000)
+        expect(page.locator("#sender-status")).to_have_text("Delivery confirmed", timeout=20000)
         expect(page.locator("#guest-receipt")).to_be_visible()
         expect(page.locator("#receipt-reservation")).to_have_text(reservation_id)
         page.screenshot(path=str(ARTIFACTS / "cache-upgrade-after.png"), full_page=True)

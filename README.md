@@ -33,15 +33,21 @@ If the port is occupied: `PORT=8080 docker compose up --build -d --wait`.
 
 ![The booking desk: a reservation beside the guest's saved confirmation](docs/demo-desktop.png)
 
-### Try the case that matters
+### Choose what to test
 
-Start with **Send confirmation**, directly beneath the prefilled fields. This normal run uses an online sample guest. The guest’s actual saved confirmation appears alongside the booking, with Saved → Delivered → Confirmed progress.
+The selector explains each scenario **before** anything is created. Selecting an option does not send a booking.
 
-Then click **Try an interrupted delivery**. A prefilled synthetic reservation is created with the guest offline and one guest reply set to go missing. Then click **Reconnect the guest**.
+1. **Standard:** use the prefilled details and click **Send confirmation**. The received guest copy appears alongside Saved → Delivered → Confirmed progress.
+2. **Guest offline:** select it, then click **Save with guest offline**. The booking waits with zero attempts. **Reconnect the guest** resumes that same booking.
+3. **Lost reply:** select it, then click **Send with a lost reply**. The guest receives one copy; an automatic retry recovers the missing delivery acknowledgement without another inbox item.
 
-While the guest is known to be offline, the booking waits without consuming delivery attempts. Bringing the guest online resumes it immediately. The guest's confirmation appears while the sender is still waiting for a reply. A retry obtains that reply without adding another guest copy. Click the received code to resolve the booking. Sender attempts and delivery identities are available under **Behind the delivery**; they do not compete with the next useful action.
+Completion appears in a six-second bottom-right toast and remains visible in the saved confirmation/progress. **New booking** prepares a fresh form; it does not submit another reservation. The next explicit send creates it.
 
-**Service connection and guest availability are separate.** If the actual backend stops, the page preserves the draft, disables mutations and spaces its connection checks up to 15 seconds apart. It reconnects automatically when the service returns. These connection checks are not delivery attempts.
+**Delivery activity** merges booking status, attempts and guest-copy count into one row per booking. **Review** opens a detail panel with actual event times and contextual connection controls. The confirmation code opens the booking lookup dialog.
+
+**New session** resets this browser's demo counters and working view, including when a delivery is waiting. It does not delete bookings, cancel pending deliveries, reset their identities or clear the guest inbox. **Saved history** retains them, and a waiting historical delivery can be reconnected in its Review panel. The local session survives ordinary page reloads. Server persistence remains the source of truth; browser session metadata is only presentation state.
+
+Service connection and guest availability are separate. A backend outage preserves the draft, disables sending and spaces connection checks up to15seconds apart. CSS/JS URLs include a content-derived revision, so ordinary reloads do not mix old assets with new HTML.
 
 ### Verification commands
 

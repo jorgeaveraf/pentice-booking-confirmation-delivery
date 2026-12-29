@@ -59,3 +59,9 @@ Separate projects/volumes preserve the normal demo and are removed afterward. Ra
 - [x] Test traffic is synthetic/local; employer attachment/email and private context remain outside the repository.
 - [ ] Jorge reviews/authorizes inclusion of the locally ignored AI_LOG.md.
 - [ ] Branch promotion, public remote and submission authorized and performed. None done in this iteration.
+
+## Session and notification workflow
+
+The refined browser regression verifies fifteen workflow checks: inert scenario selection, one explicit POST per send, completion toast visible then expired without polling repeats, New booking preparing without a POST, separate offline/lost-reply cases, zero offline attempts, one saved guest copy, a unified activity row, retained counters across reload, and reset-to-zero while both complete and pending server records remain intact. The pending historical record is reconnected through its Review inspector and completes without another booking POST. The missing-reply case records two attempts and one guest copy. Lookup and inspector are dialogs, and there are no native nested details/summary controls.52Docker unit/integration tests plus restart/Chromium E2E passed; the final browser rerun additionally checks waiting timeline markers.
+
+The latest [UI results](ui-results.json) include the separate actual-backend stop/restart check and the historical-cache ordinary-reload regression. The first updated cache run had an obsolete expected ready-state label; correcting that test assertion yielded a passing rerun. No new bulk benchmark was performed for these frontend-only changes.

@@ -34,3 +34,16 @@ Aggregate results and frontend source hashes: [ui-results.json](ui-results.json)
 ## Cache coherence follow-up
 
 The user confirmed that a browser cache mixed the new HTML with old dark styles/JavaScript. The app now embeds one content-derived revision in both stylesheet/script URLs and serves document/static responses with no-store.52unit/integration tests and the complete Docker/Chromium suite passed. A separate regression deliberately warmed a Chromium context with the historical f50af29 unversioned assets, proved actual browser cache hits, then used an ordinary reload without clearing cache. It loaded the versioned current assets and completed one booking against the actual isolated Docker backend. [Recorded cache regression](cache-results.json). This uses a reproducible seeded cache, not the user's private browser profile.
+
+## Session workflow and notification refinement
+
+The subsequent user review identified overlooked completion text, duplicate new-booking actions, a fault button that created unexplained reservations, nested disclosures, repeated history/inbox data and no clear counter reset. The revised interface addresses them directly:
+
+- A single bottom-right completion toast lasts six seconds and does not restart on polling. Hover/focus can pause its dismissal; status/progress/guest receipt persist independently. Errors remain inline.
+- One primary action sends; after completion it becomes New booking and only prepares the next form. Current identifiers remain aligned with the displayed confirmation.
+- Standard / Guest offline / Lost reply are inert selections with an expected-result explanation. Sending is always explicit.
+- New session returns local session counters to zero without HTTP creation/deletion, including when a record is pending. History and the pending server delivery remain intact; Review can reconnect it. Scope and persistence are stated in the UI.
+- One activity table consolidates status, attempts and guest-copy count. A right-hand inspector and a focused lookup dialog replace the nested disclosure forest.
+- Original mark, licensed fonts and the ivory/gold brand palette remain. Desktop density, readable controls, mobile card rows and the true off-canvas skip link were visually rechecked.
+
+These session counters are browser presentation state, not a reset of the durable sender/receiver inventories or evidence that old work was erased. The historical200kbenchmark remains separate; no new scale claim was inferred from UI changes.

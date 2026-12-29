@@ -25,16 +25,16 @@
   ],
   "after": {
     "bodyBackground": "rgb(244, 241, 233)",
-    "styleHref": "/static/style.css?v=50551eac685c80f5d950",
-    "scriptSrc": "/static/app.js?v=50551eac685c80f5d950",
+    "styleHref": "/static/style.css?v=6608bac21e00d94055a0",
+    "scriptSrc": "/static/app.js?v=6608bac21e00d94055a0",
     "currentResources": [
-      "/static/style.css?v=50551eac685c80f5d950",
-      "/static/app.js?v=50551eac685c80f5d950"
+      "/static/style.css?v=6608bac21e00d94055a0",
+      "/static/app.js?v=6608bac21e00d94055a0"
     ],
     "systemState": "Connected",
-    "reservationId": "R-CACHE-48E084D7514B",
+    "reservationId": "R-CACHE-DD83427952C1",
     "backendStatus": "ACKED",
-    "guestInboxReservationId": "R-CACHE-48E084D7514B"
+    "guestInboxReservationId": "R-CACHE-DD83427952C1"
   },
   "requestCounts": {
     "old_unversioned": {
