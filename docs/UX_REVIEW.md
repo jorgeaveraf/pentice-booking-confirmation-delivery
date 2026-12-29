@@ -30,3 +30,7 @@ Reference reviewed: https://www.pentice.com/ (29 December 2026). No apartment ph
 - The actual Docker stop/restart test preserved the draft, displayed/recovered the service alert, disabled sending during the outage and reconnected automatically.
 
 Aggregate results and frontend source hashes: [ui-results.json](ui-results.json). The first new browser-test run failed on an obsolete test selector (`#technical-details`); the selector was corrected to the existing class and the complete suite passed afterward. That failed run did not reveal a runtime/data defect and is retained in local artifacts.
+
+## Cache coherence follow-up
+
+The user confirmed that a browser cache mixed the new HTML with old dark styles/JavaScript. The app now embeds one content-derived revision in both stylesheet/script URLs and serves document/static responses with no-store.52unit/integration tests and the complete Docker/Chromium suite passed. A separate regression deliberately warmed a Chromium context with the historical f50af29 unversioned assets, proved actual browser cache hits, then used an ordinary reload without clearing cache. It loaded the versioned current assets and completed one booking against the actual isolated Docker backend. [Recorded cache regression](cache-results.json). This uses a reproducible seeded cache, not the user's private browser profile.

@@ -376,3 +376,42 @@ async def test_unknown_transport_failure_still_retries_without_ack(api):
             assert not app.state.dispatcher.parked
         finally:
             await app.state.dispatcher.close()
+
+
+async def test_ui_document_and_assets_bypass_legacy_cache(api):
+    import re
+
+    _, client = api
+    response = await client.get("/")
+    assert response.headers["cache-control"] == "no-store"
+    css = re.search(r'href="(/static/style.css\?v=([a-f0-9]{20}))"', response.text)
+    js = re.search(r'src="(/static/app.js\?v=([a-f0-9]{20}))"', response.text)
+    assert css and js and css[2] == js[2]
+    for path in (css[1], js[1], "/static/assets/pentice-mark.png"):
+        asset = await client.get(path)
+        assert asset.status_code == 200
+        assert asset.headers["cache-control"] == "no-store"
+
+
+async def test_ui_revision_changes_with_content_not_filename(monkeypatch, tmp_path):
+    from app import main
+
+    static = tmp_path / "static"
+    static.mkdir()
+    (static / "index.html").write_text('<link href="/static/style.css"><script src="/static/app.js"></script>')
+    (static / "style.css").write_text("body{color:black}")
+    (static / "app.js").write_text("// first revision")
+    monkeypatch.setattr(main, "STATIC", static)
+
+    async def document():
+        app = main.create_app(data_dir=tmp_path / "data", start_worker=False)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            return (await client.get("/")).text
+
+    first = await document()
+    assert first == await document()
+    (static / "style.css").write_text("body{color:white}")
+    second = await document()
+    assert first != second
+    (static / "app.js").write_text("// next revision")
+    assert second != await document()

@@ -1,12 +1,13 @@
 import asyncio
 import fcntl
+import hashlib
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
@@ -23,6 +24,15 @@ from app.migration import open_repositories
 STATIC = Path(__file__).parent / "static"
 
 
+class DemoStaticFiles(StaticFiles):
+    """Never reuse a demo asset without fetching the current image's bytes."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+
 class GuestControl(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     online: bool | None = None
@@ -33,6 +43,15 @@ def create_app(
     data_dir=None, delivery_client=None, start_worker=True, retry_base=None, retry_cap=None
 ):
     directory = Path(data_dir or os.getenv("DATA_DIR", "data"))
+    # A fresh HTML document must not reuse CSS/JS from an older container at the
+    # same localhost origin. Content-derived URLs also bypass legacy cached URLs
+    # that were served before the no-store policy existed.
+    revision = hashlib.sha256(
+        (STATIC / "style.css").read_bytes() + b"\0" + (STATIC / "app.js").read_bytes()
+    ).hexdigest()[:20]
+    index_html = (STATIC / "index.html").read_text().replace(
+        'href="/static/style.css"', f'href="/static/style.css?v={revision}"'
+    ).replace('src="/static/app.js"', f'src="/static/app.js?v={revision}"')
 
     @asynccontextmanager
     async def lifespan(app):
@@ -181,9 +200,9 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     async def index():
-        return FileResponse(STATIC / "index.html")
+        return HTMLResponse(index_html, headers={"Cache-Control": "no-store"})
 
-    app.mount("/static", StaticFiles(directory=STATIC, check_dir=False), name="static")
+    app.mount("/static", DemoStaticFiles(directory=STATIC, check_dir=False), name="static")
 
     @app.get("/{code}")
     async def lookup(code: str):

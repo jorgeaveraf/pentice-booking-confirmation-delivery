@@ -45,3 +45,7 @@ One Docker Compose command builds/starts the production image. Browser and test 
 - Replay is sequential and includes integrity validation. The comparable200k probe replays more slowly than the original flat snapshot, while individual updates are dramatically cheaper.
 - Eventual delivery presupposes available storage/server/guest and an eventual valid ACK. No finite server can guarantee unbounded arrival rates or permanently offline receivers.
 - Load results describe the measured workload/resources only. See SCALING.md and the aggregate data, not a generic unlimited-scale claim.
+
+## Coherent frontend updates
+
+The root HTML response embeds one content-derived revision in both CSS and JavaScript URLs. The revision changes if either file changes, so an already warmed browser cannot combine fresh HTML with the previous unversioned assets. HTML and static responses additionally use `Cache-Control: no-store` for this local demo. This policy is deliberately scoped to document/static delivery, not middleware on the booking/queue path. The real persisted reservation state is unaffected.

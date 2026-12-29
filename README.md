@@ -10,7 +10,7 @@ A booking API that saves the confirmation before delivery, waits when the guest 
 | ---: | ---: | ---: | ---: | ---: |
 | **200,000** | **200,000** | **200,000** | **0** | **0** |
 
-**631.2 seconds end-to-end**, including recipient verification, on a **1-CPU / 1-GiB server profile** with 64 concurrent clients. This recorded control run predates the offline-pause refinement. It accepted every new booking with HTTP 201 and needed no replay or reconciliation. After a forced process stop, an independent scan again verified all 200,000 persisted identities and their lookups. **50 tests** and real Chromium desktop/mobile workflows also pass.
+**631.2 seconds end-to-end**, including recipient verification, on a **1-CPU / 1-GiB server profile** with 64 concurrent clients. This recorded control run predates the offline-pause refinement. It accepted every new booking with HTTP 201 and needed no replay or reconciliation. After a forced process stop, an independent scan again verified all 200,000 persisted identities and their lookups. **52 tests** and real Chromium desktop/mobile workflows also pass.
 
 ![Measured cost of a delivery attempt with a 200,000-record backlog](docs/benchmark.svg)
 

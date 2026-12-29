@@ -4,7 +4,7 @@ Verified on 28–29 December 2026 using Python 3.12 on Mac ARM64, Linux ARM64 co
 
 ## Functional checks
 
-**50 unit/integration tests passed in Docker**, plus actual container-restart protocol scenarios and Chromium desktop/mobile E2E. Coverage includes:
+**52 unit/integration tests passed in Docker**, plus actual container-restart protocol scenarios and Chromium desktop/mobile E2E. Coverage includes:
 
 - Five-character code uniqueness, forced collisions and concurrent code reservations before group commit.
 - Twenty concurrent identical POSTs create one record; conflicting payloads return 409; creation never leaks the code through body or headers.

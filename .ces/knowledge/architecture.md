@@ -21,3 +21,5 @@ Known-offline guest work is parked before attempt persistence or HTTP transmissi
 - `tests/test_journal.py`
 - `tests/test_scaled_harness.py`
 - `scripts/scale_check.sh`
+
+Frontend refreshes use a shared content-derived CSS/JS revision in generated HTML and no-store document/static responses. This avoids mixing new HTML with browser-cached legacy unversioned assets; validate using a warmed browser context and ordinary reload, not only a clean context.
