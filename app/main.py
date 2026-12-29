@@ -165,6 +165,7 @@ def create_app(
         limit: int = Query(50, ge=1, le=1000),
         offset: int = Query(0, ge=0),
         reservationId: str | None = None,
+        matchReceipts: bool = False,
     ):
         repository = app.state.bookings
         records = repository.page(limit, offset, reservationId)
@@ -173,12 +174,21 @@ def create_app(
             if reservationId and records
             else ("" if reservationId else None)
         )
+        guest = guest_view(limit, offset, delivery_id)
+        if matchReceipts:
+            # Join only the actually received copies, never the sender's code.
+            # Default pagination stays unchanged for the independent inbox audit.
+            guest["inbox"] = [
+                app.state.guest.inbox[record["deliveryId"]].copy()
+                for record in records
+                if record["deliveryId"] in app.state.guest.inbox
+            ]
         return {
             "bookings": [
                 {key: value for key, value in record.items() if key != "confirmationCode"}
                 for record in records
             ],
-            "guest": guest_view(limit, offset, delivery_id),
+            "guest": guest,
             "totals": {
                 "bookings": len(repository.records),
                 "pending": len(repository.pending),

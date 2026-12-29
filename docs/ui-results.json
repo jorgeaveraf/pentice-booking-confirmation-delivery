@@ -12,7 +12,9 @@
     "review dialog leaves desk unchanged; Show on booking desk is explicit",
     "history/current-session scopes render one row per booking",
     "local session survives reload; new session preserves API totals and history",
-    "confirmation-code lookup uses a modal and creates no booking",
+    "older confirmation search replaces the selected booking without POST or counter changes",
+    "receipt, activity and inspector code buttons expose and copy actual codes without opening search",
+    "editing acknowledged booking fields detaches a draft and preserves the server record",
     "320px, 390px and desktop layout without horizontal overflow",
     "primary action is keyboard reachable and sampled text contrast is at least 4.5:1",
     "no native details/summary controls or JavaScript errors"
@@ -23,10 +25,10 @@
     "pending": "0"
   },
   "apiTotalsUnchangedByNewSession": {
-    "bookings": 7,
+    "bookings": 4,
     "pending": 0,
-    "acked": 7,
-    "inbox": 7
+    "acked": 4,
+    "inbox": 4
   },
   "bookingPosts": [
     "/bookings",
@@ -248,6 +250,7 @@
     "mobile-390.png",
     "desktop-final.png"
   ],
+  "unit_integration_tests_passed": 54,
   "actual_backend_outage": {
     "result": "PASS",
     "actual_docker_backend_stop_restart": true,
@@ -283,16 +286,16 @@
     ],
     "after": {
       "bodyBackground": "rgb(244, 241, 233)",
-      "styleHref": "/static/style.css?v=6608bac21e00d94055a0",
-      "scriptSrc": "/static/app.js?v=6608bac21e00d94055a0",
+      "styleHref": "/static/style.css?v=5187a2394f1c9f7dec11",
+      "scriptSrc": "/static/app.js?v=5187a2394f1c9f7dec11",
       "currentResources": [
-        "/static/style.css?v=6608bac21e00d94055a0",
-        "/static/app.js?v=6608bac21e00d94055a0"
+        "/static/style.css?v=5187a2394f1c9f7dec11",
+        "/static/app.js?v=5187a2394f1c9f7dec11"
       ],
       "systemState": "Connected",
-      "reservationId": "R-CACHE-DD83427952C1",
+      "reservationId": "R-CACHE-BF6CA00F2E23",
       "backendStatus": "ACKED",
-      "guestInboxReservationId": "R-CACHE-DD83427952C1"
+      "guestInboxReservationId": "R-CACHE-BF6CA00F2E23"
     },
     "requestCounts": {
       "old_unversioned": {
@@ -313,18 +316,19 @@
     ],
     "evidence_scope": "Historical assets came from git show f50af29; updated HTML/assets and booking came from the running isolated Docker backend."
   },
-  "ui_source_sha256": {
-    "app/static/index.html": "3658c55ba214eb47fd48b68c5e8aa9ec54a98891ce10b6e843d0d2c6ecaf4421",
-    "app/static/style.css": "1b3e40521394eda15a4340664ccb6e4808ced3b57e32a20424e6e13dac18f15f",
-    "app/static/app.js": "04715e1bb5cfbfc48133824068d3df639dbadfdc836bd96ab9230c85238c4f1e"
-  },
-  "unit_integration_tests_passed": 52,
+  "pending_input_enter_guard_verified": true,
   "normal_localhost_check": {
     "url": "http://localhost:8000",
     "existing_identities_preserved": true,
-    "fresh_browser_session_count": 0,
-    "saved_history_count": 10,
-    "no_bookings_created_by_verification": true,
+    "lookup_rendered_actual_guest_receipt": true,
+    "completed_reference_editable": true,
+    "no_verification_posts": true,
+    "saved_history_count": 14,
     "js_errors": []
+  },
+  "ui_source_sha256": {
+    "app/static/index.html": "bf582abe3379b930126007dfc5c932afd436d7e9c72950175bb876de3440ef2e",
+    "app/static/style.css": "313c20e5b85ef1c526dc3a88571018779cf3d7cb4c8da17c25a74eeb5f62daff",
+    "app/static/app.js": "a604e637cef9e79006cccecb37728a7e8539e4d83e74119d7be721be693a9073"
   }
 }

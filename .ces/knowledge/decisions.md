@@ -36,3 +36,9 @@
 - Completion toast is temporary (six seconds) and emitted once per completed delivery, while durable status/receipt remain visible. New booking only prepares the form; do not create implicitly or advance its reference while still displaying the previous result.
 - New session resets browser-owned IDs/counters in localStorage, not the authoritative file-backed repositories. Preserve pending work and all history; old waiting deliveries remain recoverable through Review. Do not call this a backend purge or reset stored identities.
 - One paginated activity table merges booking, guest, status, attempts and copy count. Inspector/search dialogs replace nested native disclosures and repeated inbox/history lists.
+
+## Lookup, code visibility and completed-draft editing
+
+- Successful code lookup loads the actual existing record and receiver inbox entry into the existing booking/confirmation container, closes the finder and leaves creation/session counts unchanged. Finder offers recent received codes.
+- Confirmation codes are visible/copyable in the guest copy, activity and inspector. `matchReceipts=true` on the demo view performs a bounded indexed join against the actual Guest inbox; it never reads the sender's hidden code for display. Default independent inbox pagination remains unchanged for protocol/scale audits.
+- Completed reference/contact fields are editable. Editing detaches the displayed stored record into a draft, preserving the user's typed reference; changing the contact alone chooses a fresh reference. Never mutate a saved reservation identity/contact. Pending fields remain focusable/read-only and cannot resubmit the waiting record.

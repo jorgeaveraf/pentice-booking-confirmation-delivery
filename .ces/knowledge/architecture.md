@@ -23,3 +23,5 @@ Known-offline guest work is parked before attempt persistence or HTTP transmissi
 - `scripts/scale_check.sh`
 
 Frontend refreshes use a shared content-derived CSS/JS revision in generated HTML and no-store document/static responses. This avoids mixing new HTML with browser-cached legacy unversioned assets; validate using a warmed browser context and ordinary reload, not only a clean context.
+
+Successful finder requests load the actual booking and receiver copy into the existing desk/card; they do not create session entries or reservations. Receiver-issued codes are visible/copyable in activity, inspector and guest receipt, with recent-code finder choices. Completed fields are editable drafts, while pending fields stay focusable/read-only. A bounded optional matchReceipts join uses only actual Guest inbox entries and preserves default independent audit pagination.

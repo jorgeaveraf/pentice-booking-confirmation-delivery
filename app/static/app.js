@@ -71,7 +71,10 @@
     $("new-session").disabled = busy || session.ids.length === 0;
     $("new-session").title = session.ids.length ? "Restart session counters. Saved bookings and waiting deliveries are kept in history." : "This session is already empty.";
     for (const input of document.querySelectorAll('input[name="scenario"]')) input.disabled = busy || Boolean(pending);
-    for (const input of [$("reservation-id"), $("guest-address")]) input.disabled = busy || Boolean(currentRecord());
+    for (const input of [$("reservation-id"), $("guest-address")]) {
+      input.disabled = busy;
+      input.readOnly = Boolean(pending);
+    }
     $("bring-online").disabled = busy || !available;
     const inspection = records.get(inspectId);
     const waitingInspection = inspection && !isConfirmed(inspection);
@@ -91,7 +94,7 @@
     if (!data) throw new Error("The service returned an unreadable response.");
     return data;
   }
-  const stateUrl = id => `/demo/state?${new URLSearchParams(id ? { reservationId: id, limit: "1" } : { limit: "50", offset: String(scope === "history" ? historyOffset : 0) })}`;
+  const stateUrl = id => `/demo/state?${new URLSearchParams(id ? { reservationId: id, limit: "1", matchReceipts: "true" } : { limit: "50", offset: String(scope === "history" ? historyOffset : 0), matchReceipts: "true" })}`;
   function merge(next) {
     for (const record of next.bookings || []) records.set(record.reservationId, record);
     for (const receipt of next.guest?.inbox || []) receipts.set(receipt.deliveryId, receipt);
@@ -159,7 +162,7 @@
     text("scope-history-count", state?.totals?.bookings ?? "—");
     $("scope-session").setAttribute("aria-pressed", String(scope === "session"));
     $("scope-history").setAttribute("aria-pressed", String(scope === "history"));
-    const signature = JSON.stringify([scope, list.map(record => [record.reservationId, record.guest, record.status, record.attempts, copies(record)])]);
+    const signature = JSON.stringify([scope, list.map(record => [record.reservationId, record.guest, record.status, record.attempts, copies(record), receipts.get(record.deliveryId)?.confirmationCode])]);
     if (signature !== lastActivitySignature) {
       lastActivitySignature = signature;
       $("activity-rows").replaceChildren();
@@ -167,6 +170,17 @@
         const row = document.createElement("tr"); row.dataset.reservation = record.reservationId; row.dataset.status = record.status;
         const values = [record.reservationId, record.guest, status(record), record.attempts ?? "—", copies(record)];
         values.forEach((value, index) => { const cell = document.createElement("td"); cell.dataset.label = ["Booking", "Guest", "Delivery", "Attempts", "Guest copies"][index]; cell.textContent = String(value); if (index === 2) cell.className = isConfirmed(record) ? "delivery-confirmed" : "delivery-waiting"; row.append(cell); });
+        const codeCell = document.createElement("td"); codeCell.dataset.label = "Confirmation code";
+        const receipt = receipts.get(record.deliveryId);
+        if (receipt) {
+          const code = document.createElement("button"); code.type = "button"; code.className = "activity-code";
+          code.textContent = receipt.confirmationCode + " ⧉"; code.setAttribute("aria-label", `Copy confirmation code ${receipt.confirmationCode}`);
+          code.addEventListener("click", () => copyCode(receipt.confirmationCode)); codeCell.append(code);
+        } else if (isConfirmed(record)) {
+          const reveal = document.createElement("button"); reveal.type = "button"; reveal.className = "activity-code"; reveal.textContent = "Show code";
+          reveal.addEventListener("click", () => action(async () => { merge(await request(stateUrl(record.reservationId))); render(); })); codeCell.append(reveal);
+        } else codeCell.textContent = "Not received yet";
+        row.append(codeCell);
         const cell = document.createElement("td"); cell.dataset.label = "Details";
         const button = document.createElement("button"); button.type = "button"; button.className = "review-button"; button.textContent = "Review ↗"; button.setAttribute("aria-label", `Review ${record.reservationId}`); button.addEventListener("click", () => openInspection(record.reservationId)); cell.append(button); row.append(cell); $("activity-rows").append(row);
       }
@@ -180,6 +194,8 @@
   function renderInspection() {
     const record = records.get(inspectId); if (!record) return;
     const receipt = receipts.get(record.deliveryId);
+    $("inspect-confirmation-code").hidden = !receipt; $("inspect-code-empty").hidden = Boolean(receipt);
+    if (receipt) text("inspect-confirmation-code", receipt.confirmationCode + " ⧉");
     text("inspect-title", record.reservationId); text("inspect-guest", record.guest);
     text("inspect-status", status(record)); text("inspect-attempts", record.attempts ?? "—"); text("inspect-copies", copies(record));
     text("inspect-saved", when(record.createdAt)); text("inspect-received", receipt ? when(receipt.receivedAt) : copies(record) ? "Saved in the guest inbox" : "Waiting"); text("inspect-confirmed", when(record.acknowledgedAt));
@@ -188,6 +204,7 @@
   }
   function render() {
     renderFocused(); renderActivity(); renderInspection(); setControls();
+    if ($("lookup-dialog").open) renderLookupRecent();
     const online = Boolean(state?.guest?.online);
     $("online-toggle").setAttribute("aria-checked", String(online));
     $("online-toggle").setAttribute("aria-label", `Guest connection ${online ? "online" : "offline"}`);
@@ -234,6 +251,7 @@
     finally { busy = false; render(); saveSession(); }
   }
   async function sendBooking() {
+    if (currentRecord() && !isConfirmed(currentRecord())) return;
     if (isConfirmed(currentRecord())) { prepareBooking(); setTimeout(() => $("reservation-id").focus(), 0); return; }
     if (!available || !$("booking-form").reportValidity()) return;
     const payload = { reservationId: $("reservation-id").value.trim(), guest: $("guest-address").value.trim().toLowerCase() };
@@ -263,15 +281,63 @@
       if (!$("inspect-dialog").open) $("inspect-dialog").showModal();
     });
   }
-  async function lookup(code) {
-    text("lookup-result", "Looking up this confirmation…");
-    try {
-      const result = await request(`/${encodeURIComponent(code.trim())}`);
-      text("lookup-result", `Booking ${result.reservationId} · ${result.guest} · confirmation ${result.confirmationCode}`);
-      $("lookup-result").dataset.kind = "success";
-    } catch (error) { text("lookup-result", error.message); $("lookup-result").dataset.kind = "error"; }
+  async function copyCode(code) {
+    $("confirmation-code").value = code;
+    try { await navigator.clipboard.writeText(code); showToast("Code copied", `${code} is ready to paste into Find a booking.`); }
+    catch { showToast("Confirmation code", `${code} — also available in Delivery activity and the finder.`); }
   }
-  $("reservation-id").addEventListener("input", () => { referenceEdited = true; });
+  function renderLookupRecent() {
+    const recent = [...receipts.values()].sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))).slice(0, 5);
+    const signature = JSON.stringify(recent.map(item => item.confirmationCode));
+    if ($("lookup-recent").dataset.signature === signature) return;
+    $("lookup-recent").dataset.signature = signature;
+    $("lookup-recent").replaceChildren();
+    if (!recent.length) return;
+    const heading = document.createElement("h3"); heading.textContent = "Recent confirmations";
+    const choices = document.createElement("div"); choices.className = "lookup-codes";
+    for (const receipt of recent) {
+      const button = document.createElement("button"); button.type = "button"; button.className = "lookup-recent-code";
+      const code = document.createElement("strong"); code.textContent = receipt.confirmationCode;
+      const ref = document.createElement("span"); ref.textContent = receipt.reservationId;
+      button.append(code, ref); button.addEventListener("click", () => lookup(receipt.confirmationCode)); choices.append(button);
+    }
+    $("lookup-recent").append(heading, choices);
+  }
+  async function lookup(code) {
+    if (!code.trim()) return;
+    text("lookup-result", "Finding your booking…");
+    $("lookup-result").dataset.kind = "info";
+    await action(async () => {
+      try {
+        const found = await request(`/${encodeURIComponent(code.trim())}`);
+        const detail = await request(stateUrl(found.reservationId));
+        const record = detail.bookings?.find(item => item.reservationId === found.reservationId);
+        if (!record) throw new Error("The booking could not be loaded. Please try again.");
+        merge(detail); focusId = record.reservationId;
+        state = { ...state, guest: { ...state?.guest, online: detail.guest.online, dropNextAck: detail.guest.dropNextAck } };
+        $("reservation-id").value = record.reservationId; $("guest-address").value = record.guest;
+        if ($("lookup-dialog").open) $("lookup-dialog").close();
+        text("lookup-result", ""); message(); render(); saveSession();
+        showToast("Booking found", `${record.reservationId} is shown on the booking desk.`);
+        setTimeout(() => {
+          const target = receipts.has(record.deliveryId) ? $("receipt-code") : $("bring-online").hidden ? $("reservation-id") : $("bring-online");
+          target.focus();
+        }, 0);
+      } catch (error) {
+        text("lookup-result", error.status === 404 ? "No booking found for that code. Choose a recent confirmation or check the five-character code." : error.message);
+        $("lookup-result").dataset.kind = "error";
+      }
+    });
+  }
+  function editDraft(field) {
+    if (field === "reservation-id") referenceEdited = true;
+    const record = currentRecord();
+    if (!record || !isConfirmed(record) || busy) return;
+    if (field === "guest-address") $("reservation-id").value = nextReference();
+    focusId = ""; message(); render(); saveSession();
+  }
+  $("reservation-id").addEventListener("input", () => editDraft("reservation-id"));
+  $("guest-address").addEventListener("input", () => editDraft("guest-address"));
   $("booking-form").addEventListener("submit", event => { event.preventDefault(); action(sendBooking); });
   for (const input of document.querySelectorAll('input[name="scenario"]')) input.addEventListener("change", () => selectMode(input.value));
   $("bring-online").addEventListener("click", () => action(async () => {
@@ -287,10 +353,11 @@
   for (const name of ["session", "history"]) $("scope-" + name).addEventListener("click", () => { scope = name; historyOffset = 0; renderActivity(); serialRefresh(); });
   $("history-prev").addEventListener("click", () => { historyOffset = Math.max(0, historyOffset - 50); serialRefresh(); });
   $("history-next").addEventListener("click", () => { if (state?.pagination?.nextOffset) { historyOffset = state.pagination.nextOffset; serialRefresh(); } });
-  $("open-lookup").addEventListener("click", () => { text("lookup-result", ""); $("lookup-dialog").showModal(); });
+  $("open-lookup").addEventListener("click", () => { text("lookup-result", ""); renderLookupRecent(); $("lookup-dialog").showModal(); });
   $("lookup-close").addEventListener("click", () => $("lookup-dialog").close());
   $("lookup-form").addEventListener("submit", event => { event.preventDefault(); if ($("lookup-form").reportValidity()) lookup($("confirmation-code").value); });
-  $("receipt-code").addEventListener("click", () => { $("confirmation-code").value = $("receipt-confirmation-code").textContent; $("lookup-dialog").showModal(); lookup($("confirmation-code").value); });
+  $("receipt-code").addEventListener("click", () => copyCode($("receipt-confirmation-code").textContent));
+  $("inspect-confirmation-code").addEventListener("click", () => { const receipt = receipts.get(records.get(inspectId)?.deliveryId); if (receipt) copyCode(receipt.confirmationCode); });
   $("inspect-close").addEventListener("click", () => $("inspect-dialog").close());
   $("show-on-desk").addEventListener("click", () => {
     focusId = inspectId; const record = currentRecord();

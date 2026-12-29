@@ -415,3 +415,31 @@ async def test_ui_revision_changes_with_content_not_filename(monkeypatch, tmp_pa
     assert first != second
     (static / "app.js").write_text("// next revision")
     assert second != await document()
+
+
+async def test_demo_receipt_join_matches_booking_page_despite_receive_order(api):
+    app, client = api
+    first = (await client.post("/bookings", json={"reservationId": "JOIN-A", "guest": "a@example.test"})).json()
+    second = (await client.post("/bookings", json={"reservationId": "JOIN-B", "guest": "b@example.test"})).json()
+    await app.state.dispatcher.deliver_once(second["deliveryId"])
+    await app.state.dispatcher.deliver_once(first["deliveryId"])
+    default = (await client.get("/demo/state?limit=1")).json()
+    assert default["bookings"][0]["reservationId"] == "JOIN-B"
+    assert default["guest"]["inbox"][0]["reservationId"] == "JOIN-A"
+    joined = (await client.get("/demo/state?limit=1&matchReceipts=true")).json()
+    assert joined["guest"]["inbox"][0]["reservationId"] == "JOIN-B"
+    assert "confirmationCode" not in joined["bookings"][0]
+    assert len(joined["bookings"]) == len(joined["guest"]["inbox"]) == 1
+
+
+async def test_demo_receipt_join_never_exposes_unreceived_sender_code(api):
+    app, client = api
+    created = await client.post("/bookings", json={"reservationId": "JOIN-PENDING", "guest": "pending@example.test"})
+    joined = (await client.get("/demo/state?matchReceipts=true")).json()
+    assert joined["guest"]["inbox"] == []
+    assert "confirmationCode" not in joined["bookings"][0]
+    assert app.state.bookings.records["JOIN-PENDING"]["confirmationCode"] not in created.text
+    await app.state.dispatcher.deliver_once(created.json()["deliveryId"])
+    received = (await client.get("/demo/state?matchReceipts=true")).json()
+    assert len(received["guest"]["inbox"]) == 1
+    assert received["guest"]["inbox"][0]["confirmationCode"] == app.state.guest.inbox[created.json()["deliveryId"]]["confirmationCode"]

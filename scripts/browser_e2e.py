@@ -105,6 +105,7 @@ with sync_playwright() as p:
     expect(page.locator("#create-booking")).to_be_enabled()
     expect(page.locator("#create-booking")).to_contain_text("Send confirmation")
     expect(page.locator("#sender-status")).to_have_text("Ready to send.")
+    expect(page.locator("#new-session")).to_be_disabled()
     expect(page.locator("#activity-rows tr")).to_have_count(0)
     assert session_counts(page) == {"created": "0", "confirmed": "0", "pending": "0"}
     expect(page.locator("details, summary")).to_have_count(0)
@@ -164,11 +165,11 @@ with sync_playwright() as p:
     first_code = page.locator("#receipt-confirmation-code").inner_text()
     assert len(first_code) == 5
     page.locator("#receipt-code").click()
-    expect(page.locator("#lookup-dialog")).to_be_visible()
-    expect(page.locator("#confirmation-code")).to_have_value(first_code)
-    expect(page.locator("#lookup-result")).to_contain_text(first_id)
+    expect(page.locator("#lookup-dialog")).to_be_hidden()
+    expect(page.locator("#toast")).to_be_visible()
+    assert page.locator("#toast-title").inner_text() in {"Code copied", "Confirmation code"}
+    expect(page.locator("#toast-copy")).to_contain_text(first_code)
     posts_before_lookup_close = len(booking_posts(requests))
-    page.locator("#lookup-close").click()
     expect(page.locator("#lookup-dialog")).to_be_hidden()
     assert len(booking_posts(requests)) == posts_before_lookup_close == 1
 
@@ -196,6 +197,10 @@ with sync_playwright() as p:
     expect(offline_row.locator("td").nth(2)).to_have_text("Waiting")
     expect(offline_row.locator("td").nth(3)).to_have_text("0")
     expect(offline_row.locator("td").nth(4)).to_have_text("0")
+    expect(offline_row.locator("td").nth(5)).to_have_text("Not received yet")
+    for selector in ("#reservation-id", "#guest-address"):
+        expect(page.locator(selector)).to_be_enabled()
+        assert page.locator(selector).evaluate("el => el.readOnly"), selector
     expect(page.locator("#bring-online")).to_be_visible()
     expect(page.locator("#new-session")).to_be_enabled()
     expect(page.locator("#mode-normal")).to_be_disabled()
@@ -225,11 +230,17 @@ with sync_playwright() as p:
     expect(page.locator("#inspect-title")).to_have_text(offline_id)
     expect(page.locator("#inspect-received").locator("..")).to_contain_text("Waiting")
     expect(page.locator("#inspect-received").locator("../..")).to_have_attribute("data-state", "waiting")
+    expect(page.locator("#inspect-confirmation-code")).to_be_hidden()
+    expect(page.locator("#inspect-code-empty")).to_be_visible()
+    expect(page.locator("#inspect-code-empty")).to_have_text("Not received yet")
     expect(page.locator("#online-toggle")).to_be_enabled()
     expect(page.locator("#online-toggle")).to_have_attribute("aria-checked", "false")
     page.locator("#online-toggle").click()
     expect(offline_row.locator("td").nth(2)).to_have_text("Confirmed", timeout=15000)
     expect(offline_row.locator("td").nth(4)).to_have_text("1")
+    expect(offline_row.locator("td").nth(5).locator("button.activity-code")).to_contain_text(
+        page.locator("#inspect-confirmation-code").inner_text().split()[0]
+    )
     page.locator("#inspect-close").click()
     expect(page.locator("#inspect-dialog")).to_be_hidden()
     assert session_counts(page) == {"created": "0", "confirmed": "0", "pending": "0"}
@@ -257,33 +268,90 @@ with sync_playwright() as p:
     assert session_counts(page) == {"created": "1", "confirmed": "1", "pending": "0"}
     check_row_once(page, lost_id)
 
-    # Polling does not duplicate a row. Review is read-only until explicit selection.
+    # History rows expose actual confirmation codes; copy actions don't open search.
     page.locator("#scope-history").click()
     for reservation_id in (first_id, offline_id, lost_id):
         check_row_once(page, reservation_id)
+    first_row = activity_row(page, first_id)
+    expect(first_row.locator("td").nth(5).locator("button.activity-code")).to_contain_text(first_code)
+    first_row.locator("td").nth(5).locator("button.activity-code").click()
+    expect(page.locator("#toast")).to_be_visible()
+    assert page.locator("#toast-title").inner_text() in {"Code copied", "Confirmation code"}
+    expect(page.locator("#toast-copy")).to_contain_text(first_code)
+    expect(page.locator("#lookup-dialog")).to_be_hidden()
+    assert len(booking_posts(requests)) == 3
+
+    third_code = page.locator("#receipt-confirmation-code").inner_text()
+    page.locator("#receipt-code").click()
+    expect(page.locator("#toast-copy")).to_contain_text(third_code)
+    expect(page.locator("#lookup-dialog")).to_be_hidden()
+    assert len(booking_posts(requests)) == 3
+
+    # Review is read-only; its code control copies the first booking's code.
     page.locator(f'#activity-rows tr[data-reservation="{first_id}"] .review-button').click()
     expect(page.locator("#inspect-dialog")).to_be_visible()
     expect(page.locator("#inspect-title")).to_have_text(first_id)
     expect(page.locator("#receipt-reservation")).to_have_text(lost_id)
     expect(page.locator("#reservation-id")).to_have_value(lost_id)
+    expect(page.locator("#inspect-confirmation-code")).to_be_visible()
+    expect(page.locator("#inspect-confirmation-code")).to_contain_text(first_code)
+    page.locator("#inspect-confirmation-code").click()
+    expect(page.locator("#toast-copy")).to_contain_text(first_code)
+    expect(page.locator("#lookup-dialog")).to_be_hidden()
     assert len(booking_posts(requests)) == 3
     page.locator("#inspect-close").click()
-    page.locator(f'#activity-rows tr[data-reservation="{first_id}"] .review-button').click()
-    page.locator("#show-on-desk").click()
-    expect(page.locator("#inspect-dialog")).to_be_hidden()
-    expect(page.locator("#receipt-reservation")).to_have_text(first_id)
-    expect(page.locator("#reservation-id")).to_have_value(first_id)
-    expect(page.locator("#create-booking")).to_contain_text("New booking")
-    assert len(booking_posts(requests)) == 3
 
-    # Code lookup is a modal and does not create a booking.
-    first_code = page.locator("#receipt-confirmation-code").inner_text()
-    page.locator("#receipt-code").click()
+    # Find the first receipt while the third booking is still on the desk.
+    expect(page.locator("#receipt-reservation")).to_have_text(lost_id)
+    expect(page.locator("#reservation-id")).to_have_value(lost_id)
+    posts_before_lookup = len(booking_posts(requests))
+    counts_before_lookup = session_counts(page)
+    totals_before_lookup = api_totals(page)
+    page.locator("#open-lookup").click()
     expect(page.locator("#lookup-dialog")).to_be_visible()
-    expect(page.locator("#confirmation-code")).to_have_value(first_code)
-    expect(page.locator("#lookup-result")).to_contain_text(first_id)
-    page.locator("#lookup-close").click()
+    recent_first = page.locator(".lookup-recent-code").filter(has_text=first_code)
+    expect(recent_first).to_have_count(1)
+    expect(recent_first).to_contain_text(first_id)
+    recent_first.click()
+    expect(page.locator("#lookup-dialog")).to_be_hidden()
+    expect(page.locator("#lookup-result")).to_be_empty()
+    expect(page.locator("#toast-title")).to_have_text("Booking found")
+    expect(page.locator("#toast-copy")).to_contain_text(first_id)
+    expect(page.locator("#receipt-reservation")).to_have_text(first_id)
+    expect(page.locator("#receipt-guest")).to_have_text("primary@example.test")
+    expect(page.locator("#receipt-confirmation-code")).to_have_text(first_code)
+    expect(page.locator("#reservation-id")).to_have_value(first_id)
+    expect(page.locator("#guest-address")).to_have_value("primary@example.test")
+    assert len(booking_posts(requests)) == posts_before_lookup == 3
+    assert session_counts(page) == counts_before_lookup == {"created": "1", "confirmed": "1", "pending": "0"}
+    assert api_totals(page) == totals_before_lookup
+
+    # Editing an acknowledged booking starts a draft; it cannot rewrite the saved record.
+    expect(page.locator("#reservation-id")).to_be_enabled()
+    expect(page.locator("#guest-address")).to_be_enabled()
+    assert not page.locator("#reservation-id").evaluate("el => el.readOnly")
+    assert not page.locator("#guest-address").evaluate("el => el.readOnly")
+    page.locator("#guest-address").fill("edited-after-ack@example.test")
+    expect(page.locator("#guest-address")).to_have_value("edited-after-ack@example.test")
+    generated_reference = page.locator("#reservation-id").input_value()
+    assert generated_reference != first_id
+    page.locator("#reservation-id").fill("R-UI-E2E-EDIT-004")
+    expect(page.locator("#reservation-id")).to_have_value("R-UI-E2E-EDIT-004")
+    page.locator("#mode-normal").check()
+    expect(page.locator("#sender-status")).to_have_text("Ready to send.")
+    expect(page.locator("#create-booking")).to_contain_text("Send confirmation")
+    expect(page.locator("#guest-empty")).to_be_visible()
     assert len(booking_posts(requests)) == 3
+    assert session_counts(page) == counts_before_lookup
+    assert first_row.locator("td").nth(0).inner_text() == first_id
+    assert first_row.locator("td").nth(1).inner_text() == "primary@example.test"
+    original = page.evaluate(
+        "id => fetch(`/demo/state?${new URLSearchParams({limit: '1', reservationId: id})}`).then(r => r.json())",
+        first_id,
+    )
+    assert original["bookings"][0]["reservationId"] == first_id
+    assert original["bookings"][0]["guest"] == "primary@example.test"
+    assert original["bookings"][0]["status"] == "ACKED"
 
     # The current session survives a reload; the separate saved-history scope has all records.
     page.locator("#scope-session").click()
@@ -341,7 +409,9 @@ with sync_playwright() as p:
             "review dialog leaves desk unchanged; Show on booking desk is explicit",
             "history/current-session scopes render one row per booking",
             "local session survives reload; new session preserves API totals and history",
-            "confirmation-code lookup uses a modal and creates no booking",
+            "older confirmation search replaces the selected booking without POST or counter changes",
+            "receipt, activity and inspector code buttons expose and copy actual codes without opening search",
+            "editing acknowledged booking fields detaches a draft and preserves the server record",
             "320px, 390px and desktop layout without horizontal overflow",
             "primary action is keyboard reachable and sampled text contrast is at least 4.5:1",
             "no native details/summary controls or JavaScript errors",

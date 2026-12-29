@@ -4,7 +4,7 @@ Verified on 28–29 December 2026 using Python 3.12 on Mac ARM64, Linux ARM64 co
 
 ## Functional checks
 
-**52 unit/integration tests passed in Docker**, plus actual container-restart protocol scenarios and Chromium desktop/mobile E2E. Coverage includes:
+**54 unit/integration tests passed in Docker**, plus actual container-restart protocol scenarios and Chromium desktop/mobile E2E. Coverage includes:
 
 - Five-character code uniqueness, forced collisions and concurrent code reservations before group commit.
 - Twenty concurrent identical POSTs create one record; conflicting payloads return 409; creation never leaks the code through body or headers.
@@ -65,3 +65,7 @@ Separate projects/volumes preserve the normal demo and are removed afterward. Ra
 The refined browser regression verifies fifteen workflow checks: inert scenario selection, one explicit POST per send, completion toast visible then expired without polling repeats, New booking preparing without a POST, separate offline/lost-reply cases, zero offline attempts, one saved guest copy, a unified activity row, retained counters across reload, and reset-to-zero while both complete and pending server records remain intact. The pending historical record is reconnected through its Review inspector and completes without another booking POST. The missing-reply case records two attempts and one guest copy. Lookup and inspector are dialogs, and there are no native nested details/summary controls.52Docker unit/integration tests plus restart/Chromium E2E passed; the final browser rerun additionally checks waiting timeline markers.
 
 The latest [UI results](ui-results.json) include the separate actual-backend stop/restart check and the historical-cache ordinary-reload regression. The first updated cache run had an obsolete expected ready-state label; correcting that test assertion yielded a passing rerun. No new bulk benchmark was performed for these frontend-only changes.
+
+## Finder and receiver-code review
+
+Two integration regressions verify that an optional bounded demo join aligns guest copies with the corresponding booking page despite out-of-order receipt, and never exposes an unreceived sender code. Browser regression checks visible main/history/inspector copy actions, successful lookup of an older booking while another is displayed, replacement of the existing receipt/form with the correct data, unchanged API/session totals and no creation POST. Editing an acknowledged reference/contact creates only a draft and leaves the original persisted record unchanged. Codes remain unavailable until the receiver inbox has committed them.
