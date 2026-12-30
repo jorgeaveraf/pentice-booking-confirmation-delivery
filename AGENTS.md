@@ -1,6 +1,6 @@
 # Pentice challenge boundaries
 
-- This project is independent from Presence, Brunova production and all HP workers. Do not contact other chats. No remote is currently authorized.
+- This project is independent from Presence, Brunova production and all HP workers. Do not contact other chats. Public GitHub publication and promotion through dev to main were authorized by Jorge; keep future publication changes within explicit user scope.
 - Follow main → dev → feature branches. Work on feature/booking-confirmation-delivery. Merge feature to dev only after the agreed scope is implemented and checked; main is the release-ready baseline. No automatic merges or publication.
 - Maximum four hours of total challenge work, including planning, debugging, tests, documentation and AI-assisted work. Read TIMELOG.md before continuing. Record actual active work honestly; never report an estimate as measured time. Stop or reduce scope before exhausting the cap.
 - No database, including Redis or SQLite. Use file-backed persistence with an asynchronous storage interface; use a single owning API process.

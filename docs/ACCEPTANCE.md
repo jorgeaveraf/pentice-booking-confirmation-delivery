@@ -57,8 +57,8 @@ Separate projects/volumes preserve the normal demo and are removed afterward. Ra
 - [x] Required README headings, assumptions, tradeoffs and measured limits documented.
 - [x] CES reflects the implemented design and known limits.
 - [x] Test traffic is synthetic/local; employer attachment/email and private context remain outside the repository.
-- [ ] Jorge reviews/authorizes inclusion of the locally ignored AI_LOG.md.
-- [ ] Branch promotion, public remote and submission authorized and performed. None done in this iteration.
+- [x] Final documentation approved; AI_LOG.md included in version control.
+- Publication workflow: feature → dev → main, public main/dev branches. Email submission is a separate action.
 
 ## Session and notification workflow
 
