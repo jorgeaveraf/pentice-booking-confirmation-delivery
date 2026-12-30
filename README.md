@@ -1,37 +1,105 @@
 # Booking Confirmation Delivery
 
-Pentice code challenge. **Current status: requirements and architecture planned; application not implemented yet.** Everything is local; no remote repository is configured.
+**A booking is not finished when the API says “saved.” It is finished when the guest has their confirmation—and a lost reply must not create a second copy.**
 
-The goal is a booking API with unique five-character confirmation codes and durable, acknowledged delivery to a simulated guest. The creation response must not carry the code.
+This challenge asks for a booking API, a short confirmation code and reliable delivery without a database. I built a runnable demonstration of the difficult part: preserving the booking, recovering interrupted delivery and proving what the guest actually received.
+
+The booking desk puts the sender and guest side by side. Start with a successful delivery, then try an offline guest or a lost acknowledgement. The outcome is visible without reading a log or understanding a queue.
+
+![Booking desk with a saved guest confirmation and delivery activity](docs/demo-desktop.png)
+
+**One command to run. One guest copy despite retries. Verified with 200,000 distinct bookings.**
 
 ## HOW TO RUN
 
-Pending implementation and verification. The proposed entry point is Docker Compose for the API and simulated guest, with a test command and a reproducible failure scenario. Commands will be added only after they have actually passed.
+With Docker and Compose installed, run from the repository:
+
+```sh
+docker compose up --build -d --wait
+```
+
+Open **[localhost:8000](http://localhost:8000)**. API, booking desk and simulated guest run together in one service. No Python installation, credentials, frontend build or external messaging account is needed.
+
+1. Keep **Standard** selected and send the prefilled booking.
+2. See the guest's saved confirmation and its lookup code.
+3. Choose **Guest offline** or **Lost reply**, read the expected outcome and send a new booking. Selecting a scenario alone creates nothing.
+
+The demo sends no real email. Saved data survives container restarts in a named volume. **New session** clears the desk's counters, not the delivery history or pending work. Explore the API at [/docs](http://localhost:8000/docs).
+
+## THE STACK—AND THE REASONS
+
+| Choice | Why it belongs here |
+| --- | --- |
+| **Python 3.12 + FastAPI + Pydantic** | An asynchronous API with explicit request validation and an inspectable OpenAPI contract. |
+| **Native `asyncio.PriorityQueue` + 32 delivery coroutines** | Schedule due work and bound concurrent delivery without adding a broker to a challenge that prohibits databases. |
+| **File-backed append-only journals + memory indexes** | Persist committed changes incrementally; look up identities without scanning or rewriting the entire booking inventory. |
+| **HTTPX + a local guest simulator** | Exercise actual HTTP delivery, lost replies and durable receiver deduplication without contacting real guests. |
+| **Embedded HTML, CSS and JavaScript** | A usable product surface in the same FastAPI app, repository and container. No separate frontend stack to operate. |
+| **Docker Compose + locked dependencies** | Give the evaluator the same one-command startup used for verification. |
+
+### A queue is scheduling; the journal is durability
+
+The native queue decides **when** to attempt delivery. The persisted outbox decides **what still needs delivering**. After a restart, pending work is reconstructed from committed records. A known-offline guest parks work without incrementing attempts; reconnection wakes it. Unknown failures and lost replies retry with a capped delay until a valid acknowledgement arrives.
+
+The first storage design rewrote complete snapshots. Load testing exposed its cost, so it was replaced with sequenced, checksummed journal appends and grouped durable commits. Memory indexes accelerate lookup; they do not replace persisted state. One process owns the data directory.
+
+### Idempotency is an identity contract, not a random code
+
+| Boundary | Identity and behavior |
+| --- | --- |
+| **Booking creation** | `reservationId` is stable. Same ID and normalized guest returns the existing booking; different guest data returns **409 Conflict**. |
+| **Delivery** | The sender persists a stable `deliveryId`. The guest stores one inbox item for that identity and acknowledges only after saving it. |
+| **Lost acknowledgement** | A retry carries the same delivery identity. The guest acknowledges the existing item instead of saving another copy. The sender validates the matching receipt before recording completion. |
+
+The five-character confirmation code is a **lookup handle**, not the idempotency key. Creation returns booking identity and status; the desk exposes the code from the guest's persisted inbox. `GET /{code}` retrieves the existing booking.
 
 ## ASSUMPTIONS
 
-- Synthetic guests and local delivery only. No email, push, cloud or other real external delivery service.
-- A visible confirmation means one persisted guest inbox item. Network delivery attempts may repeat; the receiver deduplicates them before producing that observable result.
-- Eventual delivery assumes the guest and server eventually become available, storage remains intact, and the guest eventually sends a valid acknowledgement.
-- One API process/worker owns its file-backed store; the guest owns a separate store. Horizontal scaling is outside this file-based design.
-- Reservation IDs are stable client business keys. A repeated identical booking returns the same operation; a conflicting payload is rejected.
-- Codes are uppercase alphanumeric. They remain unique across the persisted booking inventory. Collision handling is tested.
-- Booking and pending delivery are written together in one atomic file snapshot. Receiver inbox and deduplication are also persisted together. All filesystem operations are asynchronous to callers.
+- A reservation identity represents one immutable booking/contact pair. A conflicting replay should be explicit, not silently overwrite it.
+- The local guest is a cooperating receiver with durable deduplication. At-least-once transport produces one observable inbox item in this protocol; this is not exactly-once network delivery.
+- A valid, correlated acknowledgement completes delivery. A missing acknowledgement leaves recoverable work, not permission to create a new delivery identity.
+- File storage has one owning API process. Asynchronous concurrency is supported; distributed ownership is outside this design.
+- Simulator availability is a demo signal, not a claim that a real person's online status can be detected.
 
 ## NOT BUILT
 
-At this planning stage, no API, worker, guest simulator, UI or container runtime has been implemented. Planned exclusions: databases including Redis/SQLite, real messaging providers, multi-instance deployment, OAuth, Kubernetes and cloud deployment. A custom demo panel is optional after the core acceptance suite passes.
+Real email/push integrations, authentication, multi-tenant access, distributed workers, horizontal scaling, journal compaction, retention, automatic backups and cloud deployment. These are deliberate boundaries: demonstrate the delivery contract and its failure recovery before adding operational services.
 
 ## AI LOG
 
-See [AI_LOG.md](AI_LOG.md). AI is being used to interpret requirements, review existing stack conventions and propose architecture. Jorge remains responsible for reviewing and understanding every delivered line. No claim of unaided work is made.
+I developed this with **Panky, my AI coding partner**, using Advanced Voice Mode for direction and review, followed by autonomous implementation and verification. I set the constraints, challenged the measurements and reviewed the product; the agent generated and revised code, tests and documentation. CES, my existing continuity framework, kept project decisions available across iterations; it was not created for this challenge.
+
+[AI_LOG.md](AI_LOG.md) records the questions, agent contributions and review cycles that shaped the result.
 
 ## TIME SPENT
 
-See [TIMELOG.md](TIMELOG.md). Planning counts toward the four-hour cap. An earlier brief review was not timed and will be disclosed; its duration must not be invented. Estimates and budget reserves are not actual time worked.
+**2h 39m 12s recorded across active work intervals**, including AI-assisted development, builds, tests, benchmarks and documentation. [TIMELOG.md](TIMELOG.md) connects that time to the decisions and outcomes. Initial briefing and some setup were untimed and are additional; the recorded subtotal excludes that untimed preparation.
 
-## Delivery plan
+## THE DIFFERENTIATOR: EASY TO EVALUATE, HARD TO BREAK
 
-[Expected versus proposed delivery](docs/DELIVERY_PLAN.md) · [Architecture and tradeoffs](docs/ARCHITECTURE.md) · [Acceptance checklist](docs/ACCEPTANCE.md)
+### Frontend: make reliability understandable
 
-The original employer brief and email remain outside this repository. Public GitHub publication will occur only after the final readiness/security check and Jorge's explicit authorization.
+The UI applies three product standards: **Lazy User First, At a Glance and Non-Tech User Friendly**.
+
+- **Start without setup.** Prefilled details, explained scenarios and one explicit send action. No mystery button creating bookings in the background.
+- **See what actually happened.** Saved → Delivered → Confirmed distinguishes sender state from the guest's copy. A lost reply is visibly different from an undelivered confirmation.
+- **Recover without losing your place.** Clear outage feedback preserves the draft; received codes can be copied or found from history; lookup reuses the existing receipt. A new session preserves durable work.
+
+The result is a demonstration an evaluator can operate, not a dashboard they have to decipher. The interface follows Pentice's visual identity rather than inventing a generic admin theme. [UI acceptance and browser checks](docs/ACCEPTANCE.md).
+
+### Backend: prove distinct work, not repeated requests
+
+| Verified workload | New bookings | Unique guest copies | Sender acknowledgements | Pending / transport errors | Total elapsed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Guest online | 200,000 | 200,000 | 200,000 | 0 / 0 | **631.2 s** |
+| Guest offline, then reconnected | 200,000 | 200,000 | 200,000 | 0 / 0 | **633.2 s** |
+
+These were actual HTTP workloads with **64 concurrent clients**, a **1-CPU / 1-GiB server** and a **1-CPU / 512-MiB generator**, on a shared Mac ARM64 host running Linux containers. Both runs verified all identities after a forced process stop and restart. The offline run recorded **zero delivery attempts while the guest was unavailable**, then delivered and acknowledged the entire backlog.
+
+![Historical sampled transition latency before and after incremental persistence](docs/benchmark.svg)
+
+At a seeded 200,000-record backlog, a sampled storage transition fell from **6,511.88 ms to 9.12 ms**. That comparison measures one transition, not a whole-system throughput multiplier. The complete online workload above includes delivery, drain and verification—not just request admission.
+
+**What this demonstrates:** I use AI to accelerate execution, then hold the result to a product and engineering standard: understandable interaction, explicit failure semantics and measured behavior under pressure. The differentiator is the combination of a usable demo and evidence that its guarantees survive beyond the happy path.
+
+[Reproduce and interpret the scale tests](docs/SCALING.md) · [Online evidence](docs/optimized-results.json) · [Offline evidence](docs/offline-results.json) · [Architecture](docs/ARCHITECTURE.md)

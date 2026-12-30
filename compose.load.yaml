@@ -1,0 +1,29 @@
+# Use a separate -p project. Never run load against the ordinary demo.
+services:
+  booking:
+    cpus: 1.0
+    mem_limit: 512m
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+  http-load:
+    build:
+      context: .
+      target: test
+    command: ["python", "scripts/http_load.py", "--base-url", "http://booking:8000", "--requests", "200000", "--concurrency", "32", "--deadline", "600"]
+    cpus: 1.0
+    mem_limit: 384m
+    init: true
+    depends_on:
+      booking:
+        condition: service_healthy
+  queue-load:
+    build:
+      context: .
+      target: test
+    command: ["python", "-m", "scripts.queue_load"]
+    cpus: 1.0
+    mem_limit: 1536m
+    init: true
+    volumes:
+      - queue-load-data:/app/data
+volumes:
+  queue-load-data:
