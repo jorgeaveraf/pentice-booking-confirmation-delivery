@@ -1,0 +1,57 @@
+{
+  "result": "PASS",
+  "scenario": "simulated legacy browser cache upgraded through an ordinary reload",
+  "backend": "http://127.0.0.1:18108",
+  "before": {
+    "bodyBackground": "rgb(32, 37, 34)",
+    "styleHref": "/static/style.css",
+    "scriptSrc": "/static/app.js",
+    "oldAssetRequests": {
+      "/static/style.css": 1,
+      "/static/app.js": 1
+    }
+  },
+  "warmCacheProof": [
+    {
+      "url": "/static/style.css",
+      "status": 200,
+      "source": "legacy"
+    },
+    {
+      "url": "/static/app.js",
+      "status": 200,
+      "source": "legacy"
+    }
+  ],
+  "after": {
+    "bodyBackground": "rgb(244, 241, 233)",
+    "styleHref": "/static/style.css?v=5187a2394f1c9f7dec11",
+    "scriptSrc": "/static/app.js?v=5187a2394f1c9f7dec11",
+    "currentResources": [
+      "/static/style.css?v=5187a2394f1c9f7dec11",
+      "/static/app.js?v=5187a2394f1c9f7dec11"
+    ],
+    "systemState": "Connected",
+    "reservationId": "R-CACHE-BF6CA00F2E23",
+    "backendStatus": "ACKED",
+    "guestInboxReservationId": "R-CACHE-BF6CA00F2E23"
+  },
+  "requestCounts": {
+    "old_unversioned": {
+      "/static/style.css": 1,
+      "/static/app.js": 1
+    },
+    "versioned_current": {
+      "/static/style.css": 1,
+      "/static/app.js": 1
+    },
+    "forwarded_posts": {
+      "/bookings": 1
+    }
+  },
+  "screenshots": [
+    "cache-upgrade-before.png",
+    "cache-upgrade-after.png"
+  ],
+  "evidence_scope": "Historical assets came from git show f50af29; updated HTML/assets and booking came from the running isolated Docker backend."
+}

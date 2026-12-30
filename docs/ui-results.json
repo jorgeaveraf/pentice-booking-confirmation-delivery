@@ -1,0 +1,334 @@
+{
+  "result": "PASS",
+  "checks": [
+    "fresh UI session starts at zero despite existing backend history",
+    "scenario radio selection does not create bookings",
+    "standard delivery creates one booking and one completion toast",
+    "completion toast survives polling and expires without repeating",
+    "New booking first click prepares; next explicit submit creates once",
+    "offline delivery waits at zero attempts until recovered from history inspector",
+    "New session resets local counters while pending delivery/history remains server-backed",
+    "lost reply retries while guest copy stays at one",
+    "review dialog leaves desk unchanged; Show on booking desk is explicit",
+    "history/current-session scopes render one row per booking",
+    "local session survives reload; new session preserves API totals and history",
+    "older confirmation search replaces the selected booking without POST or counter changes",
+    "receipt, activity and inspector code buttons expose and copy actual codes without opening search",
+    "editing acknowledged booking fields detaches a draft and preserves the server record",
+    "320px, 390px and desktop layout without horizontal overflow",
+    "primary action is keyboard reachable and sampled text contrast is at least 4.5:1",
+    "no native details/summary controls or JavaScript errors"
+  ],
+  "sessionCountsBeforeFinalReset": {
+    "created": "1",
+    "confirmed": "1",
+    "pending": "0"
+  },
+  "apiTotalsUnchangedByNewSession": {
+    "bookings": 4,
+    "pending": 0,
+    "acked": 4,
+    "inbox": 4
+  },
+  "bookingPosts": [
+    "/bookings",
+    "/bookings",
+    "/bookings"
+  ],
+  "contrast": {
+    "fresh": [
+      {
+        "selector": "#page-title",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".desk-note",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "label[for=\"reservation-id\"]",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#reservation-id",
+        "ratio": 15.78150426759701
+      },
+      {
+        "selector": "#create-booking",
+        "ratio": 6.5725828102902755
+      },
+      {
+        "selector": ".scenario-picker legend",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".mode-option",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-status",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-detail",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "#receipt-state",
+        "ratio": 5.361410790425375
+      },
+      {
+        "selector": ".guest-empty h2",
+        "ratio": 13.475479410925551
+      },
+      {
+        "selector": ".guest-empty p",
+        "ratio": 5.361410790425375
+      },
+      {
+        "selector": "#activity-title",
+        "ratio": 14.845105505502538
+      },
+      {
+        "selector": ".activity-heading > p:last-child",
+        "ratio": 5.906335976267714
+      },
+      {
+        "selector": "#scope-session",
+        "ratio": 9.305645851575893
+      },
+      {
+        "selector": "#scope-history",
+        "ratio": 5.906335976267714
+      }
+    ],
+    "receipt": [
+      {
+        "selector": "#page-title",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".desk-note",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "label[for=\"reservation-id\"]",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#reservation-id",
+        "ratio": 15.78150426759701
+      },
+      {
+        "selector": "#create-booking",
+        "ratio": 8.58745511769473
+      },
+      {
+        "selector": ".scenario-picker legend",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".mode-option",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-status",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-detail",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "#receipt-state",
+        "ratio": 6.386920203931106
+      },
+      {
+        "selector": ".receipt h2",
+        "ratio": 15.78150426759701
+      },
+      {
+        "selector": ".receipt-subheading",
+        "ratio": 6.278895517501093
+      },
+      {
+        "selector": ".receipt-data dt",
+        "ratio": 6.278895517501093
+      },
+      {
+        "selector": "#receipt-confirmation-code",
+        "ratio": 6.5725828102902755
+      },
+      {
+        "selector": "#activity-title",
+        "ratio": 14.845105505502538
+      },
+      {
+        "selector": ".activity-heading > p:last-child",
+        "ratio": 5.906335976267714
+      },
+      {
+        "selector": "#scope-session",
+        "ratio": 9.305645851575893
+      },
+      {
+        "selector": "#scope-history",
+        "ratio": 5.906335976267714
+      }
+    ],
+    "history": [
+      {
+        "selector": "#page-title",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".desk-note",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "label[for=\"reservation-id\"]",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#reservation-id",
+        "ratio": 15.78150426759701
+      },
+      {
+        "selector": "#create-booking",
+        "ratio": 6.5725828102902755
+      },
+      {
+        "selector": ".scenario-picker legend",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": ".mode-option",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-status",
+        "ratio": 14.213713003425552
+      },
+      {
+        "selector": "#sender-detail",
+        "ratio": 5.655127505652217
+      },
+      {
+        "selector": "#receipt-state",
+        "ratio": 5.361410790425375
+      },
+      {
+        "selector": ".guest-empty h2",
+        "ratio": 13.475479410925551
+      },
+      {
+        "selector": ".guest-empty p",
+        "ratio": 5.361410790425375
+      },
+      {
+        "selector": "#activity-title",
+        "ratio": 14.845105505502538
+      },
+      {
+        "selector": ".activity-heading > p:last-child",
+        "ratio": 5.906335976267714
+      },
+      {
+        "selector": "#scope-session",
+        "ratio": 9.305645851575893
+      },
+      {
+        "selector": "#scope-history",
+        "ratio": 5.906335976267714
+      }
+    ]
+  },
+  "screenshots": [
+    "desktop-fresh.png",
+    "desktop-confirmed.png",
+    "mobile-320.png",
+    "mobile-390.png",
+    "desktop-final.png"
+  ],
+  "unit_integration_tests_passed": 54,
+  "actual_backend_outage": {
+    "result": "PASS",
+    "actual_docker_backend_stop_restart": true,
+    "poll_attempts_during_6_5_second_outage": 3,
+    "actions_disabled_while_disconnected": true,
+    "draft_preserved": true,
+    "automatic_reconnection": true
+  },
+  "cache_upgrade": {
+    "result": "PASS",
+    "scenario": "simulated legacy browser cache upgraded through an ordinary reload",
+    "backend": "http://127.0.0.1:18108",
+    "before": {
+      "bodyBackground": "rgb(32, 37, 34)",
+      "styleHref": "/static/style.css",
+      "scriptSrc": "/static/app.js",
+      "oldAssetRequests": {
+        "/static/style.css": 1,
+        "/static/app.js": 1
+      }
+    },
+    "warmCacheProof": [
+      {
+        "url": "/static/style.css",
+        "status": 200,
+        "source": "legacy"
+      },
+      {
+        "url": "/static/app.js",
+        "status": 200,
+        "source": "legacy"
+      }
+    ],
+    "after": {
+      "bodyBackground": "rgb(244, 241, 233)",
+      "styleHref": "/static/style.css?v=5187a2394f1c9f7dec11",
+      "scriptSrc": "/static/app.js?v=5187a2394f1c9f7dec11",
+      "currentResources": [
+        "/static/style.css?v=5187a2394f1c9f7dec11",
+        "/static/app.js?v=5187a2394f1c9f7dec11"
+      ],
+      "systemState": "Connected",
+      "reservationId": "R-CACHE-BF6CA00F2E23",
+      "backendStatus": "ACKED",
+      "guestInboxReservationId": "R-CACHE-BF6CA00F2E23"
+    },
+    "requestCounts": {
+      "old_unversioned": {
+        "/static/style.css": 1,
+        "/static/app.js": 1
+      },
+      "versioned_current": {
+        "/static/style.css": 1,
+        "/static/app.js": 1
+      },
+      "forwarded_posts": {
+        "/bookings": 1
+      }
+    },
+    "screenshots": [
+      "cache-upgrade-before.png",
+      "cache-upgrade-after.png"
+    ],
+    "evidence_scope": "Historical assets came from git show f50af29; updated HTML/assets and booking came from the running isolated Docker backend."
+  },
+  "pending_input_enter_guard_verified": true,
+  "normal_localhost_check": {
+    "url": "http://localhost:8000",
+    "existing_identities_preserved": true,
+    "lookup_rendered_actual_guest_receipt": true,
+    "completed_reference_editable": true,
+    "no_verification_posts": true,
+    "saved_history_count": 14,
+    "js_errors": []
+  },
+  "ui_source_sha256": {
+    "app/static/index.html": "bf582abe3379b930126007dfc5c932afd436d7e9c72950175bb876de3440ef2e",
+    "app/static/style.css": "313c20e5b85ef1c526dc3a88571018779cf3d7cb4c8da17c25a74eeb5f62daff",
+    "app/static/app.js": "a604e637cef9e79006cccecb37728a7e8539e4d83e74119d7be721be693a9073"
+  }
+}

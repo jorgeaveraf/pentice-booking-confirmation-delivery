@@ -1,0 +1,32 @@
+services:
+  booking:
+    environment:
+      RETRY_BASE_SECONDS: "4"
+      RETRY_CAP_SECONDS: "4"
+  unit-tests:
+    build:
+      context: .
+      target: test
+    init: true
+  protocol-tests:
+    build:
+      context: .
+      target: test
+    environment:
+      BASE_URL: http://booking:8000
+    command: ["python", "scripts/protocol_e2e.py"]
+    depends_on:
+      booking:
+        condition: service_healthy
+  browser-tests:
+    build:
+      context: .
+      target: browser
+    environment:
+      BASE_URL: http://booking:8000
+      SCREENSHOT_DIR: /tmp/screenshots
+    init: true
+    shm_size: 256mb
+    depends_on:
+      booking:
+        condition: service_healthy

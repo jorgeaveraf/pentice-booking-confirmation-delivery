@@ -1,0 +1,169 @@
+{
+  "measured_at_utc": "2026-12-28T23:02:34.843369+00:00",
+  "environment": "Mac ARM64 host, Docker Linux ARM64; shared local machine, not dedicated load infrastructure",
+  "http": {
+    "configuration": {
+      "concurrency": 32,
+      "deadline_seconds": 600.0,
+      "requests_target": 200000,
+      "timeout_seconds": 3.0
+    },
+    "workload": "One stable synthetic booking; reads and idempotent POSTs only.",
+    "counts": {
+      "attempted": 200000,
+      "by_route": {
+        "GET /FUHX1": 50000,
+        "GET /health": 50000,
+        "GET /{unknown} (expected 404)": 50000,
+        "POST /bookings (idempotent)": 50000
+      },
+      "by_status": {
+        "200": 150000,
+        "404": 50000
+      },
+      "completed": 200000,
+      "expected_statuses": {
+        "200": 150000,
+        "404": 50000
+      },
+      "target": 200000,
+      "transport_errors": {},
+      "unexpected_statuses": {},
+      "unissued": 0
+    },
+    "timing": {
+      "elapsed_seconds": 267.145,
+      "latency_ms": {
+        "max": 1110.497,
+        "p50": 28.573,
+        "p95": 125.683,
+        "p99": 208.128
+      },
+      "throughput_completed_per_second": 748.656
+    },
+    "server": {
+      "oomKilled": false,
+      "restarts": 0,
+      "memoryLimit": 536870912,
+      "nanoCpus": 1000000000
+    },
+    "server_access_log": false,
+    "generator_cpus": 1,
+    "generator_memory_mib": 384,
+    "post_load_invariants": {
+      "bookings": 1,
+      "guest_inbox_entries": 1,
+      "sender_status": "ACKED"
+    },
+    "interpretation": "One booking and idempotent replays; not200k new inserts or200k simultaneous connections. Generator CPU-limited; observed throughput is not a measured server maximum."
+  },
+  "queue": {
+    "cpu_limit": 1,
+    "memory_limit_mib": 1536,
+    "results": [
+      {
+        "backlog_records": 1000,
+        "snapshot_bytes": 272118,
+        "fixture_seed_seconds": 0.011554208000006838,
+        "file_reload_seconds": 0.0048434170000746235,
+        "queue_recovery_seconds": 0.003078875000028347,
+        "recovered_queue_entries": 1000,
+        "sampled_offline_deliveries": 3,
+        "sample_seconds": [
+          0.029935042000033718,
+          0.02923195800008216,
+          0.030421749999959502
+        ],
+        "sample_processing_per_second": 33.48634733710958,
+        "ack_commit_seconds": 0.0409965829999237,
+        "native_queue_drain_seconds": 0.00040033300001596217,
+        "unique_queue_entries_drained": 1000,
+        "persisted_records_after_sample": 1000,
+        "pending_after_sample": 999,
+        "acknowledged_after_sample": 1,
+        "process_peak_rss_mib": 45.0390625,
+        "scope": "Seeded backlog; sampled real dispatcher/store transitions; native queue drain is not bulk delivery"
+      },
+      {
+        "backlog_records": 10000,
+        "snapshot_bytes": 2720120,
+        "fixture_seed_seconds": 0.047640750000027765,
+        "file_reload_seconds": 0.04570629199997711,
+        "queue_recovery_seconds": 0.035035958000207756,
+        "recovered_queue_entries": 10000,
+        "sampled_offline_deliveries": 3,
+        "sample_seconds": [
+          0.2701584589999584,
+          0.2295713749999777,
+          0.23238754199996947
+        ],
+        "sample_processing_per_second": 4.097703590087154,
+        "ack_commit_seconds": 0.23525508399984574,
+        "native_queue_drain_seconds": 0.0045364160000644915,
+        "unique_queue_entries_drained": 10000,
+        "persisted_records_after_sample": 10000,
+        "pending_after_sample": 9999,
+        "acknowledged_after_sample": 1,
+        "process_peak_rss_mib": 68.15625,
+        "scope": "Seeded backlog; sampled real dispatcher/store transitions; native queue drain is not bulk delivery"
+      },
+      {
+        "backlog_records": 200000,
+        "snapshot_bytes": 54400120,
+        "fixture_seed_seconds": 0.8537773339999148,
+        "file_reload_seconds": 1.1020632509998904,
+        "queue_recovery_seconds": 0.6544496670001081,
+        "recovered_queue_entries": 200000,
+        "sampled_offline_deliveries": 3,
+        "sample_seconds": [
+          6.856052795000096,
+          5.629804253000202,
+          7.04977942000005
+        ],
+        "sample_processing_per_second": 0.1535655111577267,
+        "ack_commit_seconds": 6.692370044000199,
+        "native_queue_drain_seconds": 0.24052791599979173,
+        "unique_queue_entries_drained": 200000,
+        "persisted_records_after_sample": 200000,
+        "pending_after_sample": 199999,
+        "acknowledged_after_sample": 1,
+        "process_peak_rss_mib": 585.6328125,
+        "scope": "Seeded backlog; sampled real dispatcher/store transitions; native queue drain is not bulk delivery"
+      }
+    ],
+    "interpretation": "Direct seeded file backlog, real store and Dispatcher, mocked offline/ACK transport. Three sampled attempts and one ACK per size; queue container drain does not mean bulk delivery."
+  },
+  "queue_512m": {
+    "resource_receipt": {
+      "exit_code": 0,
+      "timed_out": false,
+      "oom_killed": false,
+      "memory_limit_bytes": 536870912,
+      "state_exit_code": 0
+    },
+    "results": [
+      {
+        "backlog_records": 200000,
+        "snapshot_bytes": 54400040,
+        "fixture_seed_seconds": 1.0706825009999648,
+        "file_reload_seconds": 1.4803111260000605,
+        "queue_recovery_seconds": 0.9203861670000606,
+        "recovered_queue_entries": 200000,
+        "sampled_offline_deliveries": 1,
+        "sample_seconds": [
+          10.337456671999917
+        ],
+        "sample_processing_per_second": 0.09673559287639916,
+        "ack_commit_seconds": 9.061270878999949,
+        "native_queue_drain_seconds": 0.1730953750000026,
+        "unique_queue_entries_drained": 200000,
+        "persisted_records_after_sample": 200000,
+        "pending_after_sample": 199999,
+        "acknowledged_after_sample": 1,
+        "process_peak_rss_mib": 523.5625,
+        "scope": "Seeded backlog; sampled real dispatcher/store transitions; native queue drain is not bulk delivery"
+      }
+    ]
+  },
+  "conclusion": "HTTP workload completed correctly; native queue capacity preserved. Whole-snapshot persistence/scans are not suitable for high-volume delivery processing; no scalability certification."
+}
