@@ -18,7 +18,6 @@ I used voice to establish the outcome and ask the questions that shaped the desi
 | **25m 59s · Simplify the workflow** | Require visible feedback, understandable scenarios, merged activity and a safe count reset. | Separate selection from sending; add one-shot toast, session controls and unified activity. Verify history and pending work survive. |
 | **19m 20s · Close interaction gaps** | Require in-place lookup results, discoverable codes and an editable booking reference. | Fix the receipt/finder flow and draft transition; finish with 54 unit/integration tests and separate browser/restart checks. Prepare the first documentation review. |
 | **05m 29s · Package the case** | Reject a task diary; explain the engineering decisions and how I direct agentic delivery. | Rewrite README, time record and AI log around the actual prompt cadence, measured outcomes and reviewable evidence. |
-
 | **01m 08s · Release verification** | Approve final documents and promote the delivery through dev and main. | Include the AI log, repeat all 54 tests plus restart/Chromium E2E, and prepare public main/dev branches. |
 
 ## What the time bought
