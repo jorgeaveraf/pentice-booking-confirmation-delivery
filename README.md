@@ -75,6 +75,8 @@ I developed this with **Panky, my AI coding partner**, using Advanced Voice Mode
 
 ## TIME SPENT
 
+The original-submission subtotal below is separate from [second-stage implementation and packaging time](docs/defense/TIMELOG.md).
+
 **2h 39m 12s recorded across active work intervals**, including AI-assisted development, builds, tests, benchmarks and documentation. [TIMELOG.md](TIMELOG.md) connects that time to the decisions and outcomes. Initial briefing and some setup were untimed and are additional; the recorded subtotal excludes that untimed preparation.
 
 ## THE DIFFERENTIATOR: EASY TO EVALUATE, HARD TO BREAK

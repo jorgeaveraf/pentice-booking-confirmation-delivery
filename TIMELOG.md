@@ -31,3 +31,5 @@ The earlier HTTP-only result was not accepted as proof of 200,000 new bookings. 
 **2h 39m 12s recorded.** Build, download, test and benchmark waits are included inside active intervals. Parallel agent work is counted once within its enclosing interval. Waiting between user turns and overnight gaps is excluded.
 
 Initial briefing and some setup were untimed and remain additional; no exact all-in duration or hypothetical “hours saved” is claimed. The challenge's four-hour limit includes AI assistance and documentation. [Timestamp ledger](docs/TIMELOG_DETAIL.md).
+
+The subsequent defense/requirement-change assignment has a [separate time record](docs/defense/TIMELOG.md); it is not folded into the original-submission subtotal above.
