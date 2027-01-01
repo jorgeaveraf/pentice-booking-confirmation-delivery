@@ -1,5 +1,7 @@
 # Architecture and guarantees
 
+This document records the original submitted protocol. On `change-1`, [the versioned prepare/seal/publish extension](defense/CHANGE_1.md) supersedes the delivery-boundary sequence below.
+
 One FastAPI application serves the API, a lightweight static booking desk and a synthetic guest. One Uvicorn process owns the data directory; delivery coroutines are bounded within that process. No database, external broker or real messaging provider is used.
 
 ## Write only what changed

@@ -23,3 +23,6 @@ artifacts/
 
 # Official Pentice mark used only in the attributed local challenge demo.
 !app/static/assets/pentice-mark.png
+
+# Generated design note for the second-stage defense, not an employer attachment.
+!docs/defense/SYSTEM_DESIGN.pdf

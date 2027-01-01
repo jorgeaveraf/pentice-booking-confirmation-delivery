@@ -6,7 +6,7 @@
   const modes = {
     normal: { title: "A straightforward delivery.", copy: "The guest is online. Expected result: one confirmation, with delivery confirmed.", action: "Send confirmation" },
     offline: { title: "Save now. Deliver when the guest returns.", copy: "The guest starts offline. The booking waits without delivery attempts. You’ll reconnect them to finish.", action: "Save with guest offline" },
-    lost: { title: "The confirmation arrives. The first reply doesn’t.", copy: "The guest receives the confirmation, but the first delivery reply is lost. A retry should recover it without a second guest copy.", action: "Send with a lost reply" }
+    lost: { title: "The first reply gets lost. The contact stays changeable.", copy: "The confirmation is prepared privately. If its reply is lost, you can still change the contact. Only the confirmed destination receives one copy.", action: "Send with a lost reply" }
   };
   const text = (id, value) => { const node = $(id); if (node && node.textContent !== String(value ?? "")) node.textContent = String(value ?? ""); };
   const isConfirmed = record => record?.status === "ACKED";
@@ -34,6 +34,8 @@
   let lastActivitySignature = "";
   let firstRead = true;
   let referenceEdited = false;
+  let contactEditing = false;
+  let contactVersion = 1;
   let previousOutage = false;
   const records = new Map(Object.entries(session.records));
   const receipts = new Map();
@@ -75,6 +77,11 @@
       input.disabled = busy;
       input.readOnly = Boolean(pending);
     }
+    $("delivery-channel").disabled = busy || Boolean(pending);
+    $("edit-contact").hidden = !currentRecord() || currentRecord().status !== "PENDING" || contactEditing;
+    $("edit-contact").disabled = busy || !available;
+    $("contact-form").hidden = !contactEditing;
+    $("save-contact").disabled = busy || !available || currentRecord()?.status !== "PENDING";
     $("bring-online").disabled = busy || !available;
     const inspection = records.get(inspectId);
     const waitingInspection = inspection && !isConfirmed(inspection);
@@ -105,7 +112,8 @@
     return `R-DEMO-${String(highest + 1).padStart(3, "0")}`;
   }
   function prepareBooking() {
-    focusId = "";
+    focusId = ""; contactEditing = false;
+    $("delivery-channel").value = "EMAIL"; setChannel();
     $("reservation-id").value = nextReference();
     $("guest-address").value = "guest@example.test";
     message(); render(); saveSession();
@@ -119,6 +127,7 @@
   }
   function renderFocused() {
     const record = currentRecord();
+    if (record?.status !== "PENDING") contactEditing = false;
     const receipt = record && receipts.get(record.deliveryId);
     $("guest-receipt").hidden = !receipt;
     $("guest-empty").hidden = Boolean(receipt);
@@ -138,13 +147,13 @@
     text("sender-detail", !record ? "Choose a scenario, then send one confirmation." : completed ? session.modes[focusId] === "lost" ? `Recovered in ${record.attempts} attempts. The guest has one copy.` : session.modes[focusId] === "offline" ? "Delivered after reconnection. The guest has one copy." : "The guest has one saved confirmation." : !state?.guest?.online ? "No delivery attempts while the guest is offline." : receipt ? "A retry checks the receipt. It won’t add another guest copy." : "Waiting for the guest to receive it.");
     text("receipt-state", !record ? "Not sent yet" : completed ? "Delivered and confirmed" : receipt ? "Received · awaiting reply" : "Not delivered yet");
     $("receipt-state").dataset.state = receipt ? "received" : "waiting";
-    text("empty-copy", record ? "Your booking is safely saved. Reconnect the guest to continue." : "Your guest’s confirmation appears here after delivery.");
+    text("empty-copy", record ? state?.guest?.online ? "Your booking is saved. Waiting for its current contact to be confirmed." : "Your booking is safely saved. Reconnect the guest to continue." : "Your guest’s confirmation appears here after delivery.");
     $("next-action").hidden = !record || completed || Boolean(state?.guest?.online);
     text("next-action-title", "Ready to bring the guest back?");
     text("next-action-copy", "Reconnect them to deliver this saved booking. No new reservation is created.");
     $("receipt-code-wrap").hidden = !receipt;
     if (receipt) {
-      text("receipt-reservation", receipt.reservationId); text("receipt-guest", receipt.guest);
+      text("receipt-reservation", receipt.reservationId); text("receipt-guest", `${receipt.channel === "SMS" ? "SMS · " : ""}${receipt.guest}`);
       text("receipt-confirmation-code", receipt.confirmationCode);
       text("receipt-intro", "One confirmation, safely saved for your stay.");
     }
@@ -254,7 +263,7 @@
     if (currentRecord() && !isConfirmed(currentRecord())) return;
     if (isConfirmed(currentRecord())) { prepareBooking(); setTimeout(() => $("reservation-id").focus(), 0); return; }
     if (!available || !$("booking-form").reportValidity()) return;
-    const payload = { reservationId: $("reservation-id").value.trim(), guest: $("guest-address").value.trim().toLowerCase() };
+    const payload = { reservationId: $("reservation-id").value.trim(), guest: $("guest-address").value.trim().toLowerCase(), channel: $("delivery-channel").value };
     message("Saving your booking…");
     await request("/demo/guest", { method: "PATCH", body: JSON.stringify({ online: mode !== "offline", dropNextAck: mode === "lost" }) });
     let result;
@@ -262,7 +271,7 @@
     catch (error) {
       if (error.status) throw error;
       const check = await request(stateUrl(payload.reservationId));
-      result = check.bookings?.find(record => record.guest === payload.guest);
+      result = check.bookings?.find(record => record.guest === payload.guest && (record.channel || "EMAIL") === payload.channel);
       if (!result) throw new Error("The booking was not found after the connection failed. Your reference is kept; you can send it again.");
     }
     focusId = payload.reservationId;
@@ -315,7 +324,7 @@
         if (!record) throw new Error("The booking could not be loaded. Please try again.");
         merge(detail); focusId = record.reservationId;
         state = { ...state, guest: { ...state?.guest, online: detail.guest.online, dropNextAck: detail.guest.dropNextAck } };
-        $("reservation-id").value = record.reservationId; $("guest-address").value = record.guest;
+        $("reservation-id").value = record.reservationId; $("guest-address").value = record.guest; $("delivery-channel").value = record.channel || "EMAIL"; setChannel(false);
         if ($("lookup-dialog").open) $("lookup-dialog").close();
         text("lookup-result", ""); message(); render(); saveSession();
         showToast("Booking found", `${record.reservationId} is shown on the booking desk.`);
@@ -338,6 +347,42 @@
   }
   $("reservation-id").addEventListener("input", () => editDraft("reservation-id"));
   $("guest-address").addEventListener("input", () => editDraft("guest-address"));
+  function setChannel(useSample = true) {
+    const sms = $("delivery-channel").value === "SMS";
+    const field = $("guest-address");
+    field.type = sms ? "tel" : "email";
+    field.placeholder = sms ? "+15555550123" : "guest@example.test";
+    text("guest-address-label", sms ? "Guest phone" : "Guest email");
+    text("guest-help", sms ? "Synthetic international phone, for example +15555550123. No real SMS." : "A sample guest address for this demo.");
+    if (useSample && ["guest@example.test", "+15555550123"].includes(field.value)) field.value = sms ? "+15555550123" : "guest@example.test";
+  }
+  $("delivery-channel").addEventListener("change", () => {
+    const selected = $("delivery-channel").value;
+    if (isConfirmed(currentRecord())) { prepareBooking(); $("delivery-channel").value = selected; }
+    setChannel();
+  });
+  $("edit-contact").addEventListener("click", () => {
+    const record = currentRecord(); if (!record || record.status !== "PENDING") return;
+    contactEditing = true; contactVersion = record.contactVersion || 1;
+    $("contact-channel").value = record.channel || "EMAIL";
+    $("contact-address").value = record.guest;
+    text("contact-message", ""); setControls(); $("contact-address").focus();
+  });
+  $("cancel-contact").addEventListener("click", () => { contactEditing = false; setControls(); });
+  $("contact-form").addEventListener("submit", event => {
+    event.preventDefault(); const record = currentRecord(); if (!record || record.status !== "PENDING") return;
+    action(async () => {
+      try {
+        await request(`/bookings/${encodeURIComponent(record.reservationId)}/contact`, { method:"PATCH", body:JSON.stringify({guest:$("contact-address").value.trim(),channel:$("contact-channel").value,expectedVersion:contactVersion}) });
+        merge(await request(stateUrl(record.reservationId))); contactEditing = false;
+        const latest = currentRecord(); $("guest-address").value = latest.guest; $("delivery-channel").value = latest.channel; setChannel(false);
+        showToast("Contact updated", "Only the new destination can receive this confirmation."); render(); saveSession();
+      } catch (error) {
+        text("contact-message", error.status === 409 ? "This contact was updated or already confirmed. Refresh the booking before trying again." : error.message);
+        if (error.status === 409) { merge(await request(stateUrl(record.reservationId))); render(); }
+      }
+    });
+  });
   $("booking-form").addEventListener("submit", event => { event.preventDefault(); action(sendBooking); });
   for (const input of document.querySelectorAll('input[name="scenario"]')) input.addEventListener("change", () => selectMode(input.value));
   $("bring-online").addEventListener("click", () => action(async () => {
@@ -361,7 +406,7 @@
   $("inspect-close").addEventListener("click", () => $("inspect-dialog").close());
   $("show-on-desk").addEventListener("click", () => {
     focusId = inspectId; const record = currentRecord();
-    $("reservation-id").value = record.reservationId; $("guest-address").value = record.guest;
+    $("reservation-id").value = record.reservationId; $("guest-address").value = record.guest; $("delivery-channel").value = record.channel || "EMAIL"; setChannel(false);
     $("inspect-dialog").close(); render(); saveSession(); $("create-booking").focus();
   });
   $("online-toggle").addEventListener("click", () => action(async () => {

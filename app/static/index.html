@@ -28,7 +28,7 @@
       <strong>The booking service is unavailable.</strong>
       <span id="service-alert-copy">Your draft is still here. We’ll reconnect automatically; sending will be available again when the service returns.</span>
     </div>
-    <div class="session-toolbar"><div class="session-copy"><span class="session-indicator" aria-hidden="true"></span><strong>Demo session</strong><span>Local only. No email is sent.</span></div><button id="new-session" class="quiet-button" type="button" disabled><span aria-hidden="true">↻</span> New session</button></div>
+    <div class="session-toolbar"><div class="session-copy"><span class="session-indicator" aria-hidden="true"></span><strong>Demo session</strong><span>Local only. No real SMS or email is sent.</span></div><button id="new-session" class="quiet-button" type="button" disabled><span aria-hidden="true">↻</span> New session</button></div>
     <section class="booking-workspace" aria-label="Send and follow a confirmation">
       <section class="booking-panel" aria-labelledby="booking-title">
         <div class="section-number">01 <span>YOUR BOOKING</span></div>
@@ -40,7 +40,9 @@
           <label for="reservation-id">Booking reference</label>
           <input id="reservation-id" name="reservationId" value="R-DEMO-001" autocomplete="off" required maxlength="80" pattern="[A-Za-z0-9_-]+" aria-describedby="reference-help">
           <span class="field-help" id="reference-help">Letters, numbers, hyphens or underscores.</span>
-          <label for="guest-address">Guest email</label>
+          <label for="delivery-channel">Send by</label>
+          <select id="delivery-channel" name="channel"><option value="EMAIL">Email</option><option value="SMS">SMS</option></select>
+          <label id="guest-address-label" for="guest-address">Guest email</label>
           <input id="guest-address" name="guest" type="email" value="guest@example.test" autocomplete="off" required maxlength="254" aria-describedby="guest-help">
           <span class="field-help" id="guest-help">A sample guest address for this demo.</span>
           <button class="primary-button" id="create-booking" type="submit" disabled><span>Send confirmation</span><span aria-hidden="true">→</span></button>
@@ -51,6 +53,16 @@
           <strong id="sender-status">Ready when you are.</strong>
           <span id="sender-detail">Start with “Send confirmation” above.</span>
         </div>
+        <button id="edit-contact" class="quiet-button" type="button" hidden>Change delivery contact</button>
+        <form id="contact-form" class="booking-form contact-editor" hidden>
+          <h3>Where should this confirmation go?</h3>
+          <p class="field-help">Update this booking before its contact is confirmed. The old destination will not receive a copy.</p>
+          <label for="contact-channel">Send by</label><select id="contact-channel"><option value="EMAIL">Email</option><option value="SMS">SMS</option></select>
+          <label for="contact-address">New email or phone</label><input id="contact-address" required maxlength="254" autocomplete="off">
+          <button class="primary-button" id="save-contact" type="submit">Update contact</button>
+          <button class="quiet-button" id="cancel-contact" type="button">Cancel</button>
+          <p id="contact-message" class="form-message" role="status"></p>
+        </form>
         <ol class="delivery-progress" id="delivery-progress" aria-label="Confirmation progress">
           <li data-step="saved" data-state="pending"><span class="progress-dot" aria-hidden="true">1</span><span>Saved</span></li>
           <li data-step="received" data-state="pending"><span class="progress-dot" aria-hidden="true">2</span><span>Delivered</span></li>

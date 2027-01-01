@@ -9,10 +9,11 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.dispatcher import Dispatcher
 from app.domain import (
+    Ack,
     BookingInput,
     Conflict,
     Envelope,
@@ -33,6 +34,13 @@ class DemoStaticFiles(StaticFiles):
         return response
 
 
+class ContactChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    guest: str
+    channel: str = Field(default="EMAIL", pattern=r"^(EMAIL|SMS)$")
+    expectedVersion: int = Field(ge=1)
+
+
 class GuestControl(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     online: bool | None = None
@@ -49,9 +57,12 @@ def create_app(
     revision = hashlib.sha256(
         (STATIC / "style.css").read_bytes() + b"\0" + (STATIC / "app.js").read_bytes()
     ).hexdigest()[:20]
-    index_html = (STATIC / "index.html").read_text().replace(
-        'href="/static/style.css"', f'href="/static/style.css?v={revision}"'
-    ).replace('src="/static/app.js"', f'src="/static/app.js?v={revision}"')
+    index_html = (
+        (STATIC / "index.html")
+        .read_text()
+        .replace('href="/static/style.css"', f'href="/static/style.css?v={revision}"')
+        .replace('src="/static/app.js"', f'src="/static/app.js?v={revision}"')
+    )
 
     @asynccontextmanager
     async def lifespan(app):
@@ -137,20 +148,105 @@ def create_app(
         response.status_code = 201 if created else 200
         return {key: booking[key] for key in ("reservationId", "deliveryId", "status")}
 
-    @app.post("/internal/guest/deliver")
-    async def deliver(envelope: Envelope):
+    @app.get("/bookings/{reservation_id}")
+    async def read_booking(reservation_id: str):
+        records = app.state.bookings.page(reservation_id=reservation_id)
+        if not records:
+            raise HTTPException(404, "Booking not found")
+        return {key: value for key, value in records[0].items() if key != "confirmationCode"}
+
+    @app.patch("/bookings/{reservation_id}/contact")
+    async def change_contact(reservation_id: str, change: ContactChange):
         try:
-            return await app.state.guest.receive(envelope)
+            validated = BookingInput(
+                reservationId=reservation_id, guest=change.guest, channel=change.channel
+            )
+        except ValueError:
+            raise HTTPException(422, "Invalid contact for the selected channel") from None
+        records = app.state.bookings.page(reservation_id=reservation_id)
+        if not records:
+            raise HTTPException(404, "Booking not found")
+        existing = records[0]
+        legacy_receipt = app.state.guest.inbox.get(existing["deliveryId"])
+        if existing["status"] == "PENDING" and legacy_receipt:
+            # An upgrade may encounter a v1 inbox effect whose ACK was lost.
+            # Reconcile it; never pretend an already visible copy can be redirected.
+            if any(legacy_receipt[key] != existing[key] for key in Envelope.model_fields):
+                raise Conflict("Existing receipt needs reconciliation; contact was not changed")
+            await app.state.bookings.acknowledge(
+                Ack(
+                    reservationId=reservation_id,
+                    deliveryId=existing["deliveryId"],
+                    contactVersion=existing["contactVersion"],
+                    acknowledged=True,
+                )
+            )
+        try:
+            booking = await app.state.bookings.update_contact(
+                reservation_id, validated.guest, validated.channel, change.expectedVersion
+            )
+        except KeyError:
+            raise HTTPException(404, "Booking not found") from None
+        app.state.dispatcher.enqueue(booking["deliveryId"])
+        return {
+            key: booking[key]
+            for key in (
+                "reservationId",
+                "deliveryId",
+                "guest",
+                "channel",
+                "contactVersion",
+                "status",
+            )
+        }
+
+    async def authoritative_envelope(envelope: Envelope, publish: bool):
+        # The sender's durable seal is the linearization point. Contact updates
+        # and receiver operations share this reservation lock in this local protocol.
+        bookings = app.state.bookings
+        async with bookings._lock(envelope.reservationId):
+            record = await bookings.get(envelope.deliveryId)
+            if not record or any(
+                record[key] != value for key, value in envelope.model_dump().items()
+            ):
+                raise Conflict("Stale or mismatched delivery contact")
+            if publish:
+                if record["status"] not in ("FINALIZING", "ACKED"):
+                    raise Conflict("Delivery has not been acknowledged and sealed")
+                await app.state.guest.publish(envelope)
+                return Ack(
+                    deliveryId=envelope.deliveryId,
+                    reservationId=envelope.reservationId,
+                    contactVersion=envelope.contactVersion,
+                    acknowledged=True,
+                )
+            return await app.state.guest.prepare(envelope)
+
+    @app.post("/internal/guest/prepare")
+    @app.post("/internal/guest/deliver", include_in_schema=False)
+    async def prepare_delivery(envelope: Envelope):
+        try:
+            return await authoritative_envelope(envelope, publish=False)
         except Offline:
             raise HTTPException(503, "Simulated guest is offline") from None
         except LostAck:
-            raise HTTPException(503, "Receipt saved; simulated acknowledgement was lost") from None
+            raise HTTPException(
+                503, "Private preparation saved; acknowledgement was lost"
+            ) from None
+
+    @app.post("/internal/guest/publish")
+    async def publish_delivery(envelope: Envelope):
+        try:
+            return await authoritative_envelope(envelope, publish=True)
+        except Offline:
+            raise HTTPException(503, "Simulated guest is offline") from None
 
     def guest_view(limit=50, offset=0, delivery_id=None):
         guest = app.state.guest
         return {
             "online": guest.online,
             "dropNextAck": guest.drop_next_ack,
+            "prepared": len(guest.staged),
             "inbox": guest.page(limit, offset, delivery_id),
         }
 

@@ -56,7 +56,10 @@ async def test_offline_lost_ack_then_deduplicated_success(api):
     await client.patch("/demo/guest", json={"online": True, "dropNextAck": True})
     await app.state.dispatcher.deliver_once(identity)
     state = (await client.get("/demo/state")).json()
-    assert len(state["guest"]["inbox"]) == 1
+    # A lost preparation ACK leaves no guest-visible effect. The contact may
+    # still change before the sender durably seals the matching revision.
+    assert len(state["guest"]["inbox"]) == 0
+    assert state["guest"]["prepared"] == 1
     assert state["bookings"][0]["status"] == "PENDING"
     await app.state.dispatcher.deliver_once(identity)
     state = (await client.get("/demo/state")).json()

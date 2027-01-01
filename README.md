@@ -1,5 +1,7 @@
 # Booking Confirmation Delivery
 
+> **Second-stage extension:** this `change-1` branch adds versioned Email/SMS contacts and a private prepare/acknowledge/publish protocol. [Five-line approach, demo and boundaries](docs/defense/CHANGE_1.md) · [Code review](docs/defense/CODE_REVIEW.md) · [One-page system design](docs/defense/SYSTEM_DESIGN.pdf). The 200k measurements below describe the original submission, not a rerun of this extension.
+
 **A booking is not finished when the API says “saved.” It is finished when the guest has their confirmation—and a lost reply must not create a second copy.**
 
 This challenge asks for a booking API, a short confirmation code and reliable delivery without a database. I built a runnable demonstration of the difficult part: preserving the booking, recovering interrupted delivery and proving what the guest actually received.
@@ -48,16 +50,16 @@ The first storage design rewrote complete snapshots. Load testing exposed its co
 | Boundary | Identity and behavior |
 | --- | --- |
 | **Booking creation** | `reservationId` is stable. Same ID and normalized guest returns the existing booking; different guest data returns **409 Conflict**. |
-| **Delivery** | The sender persists a stable `deliveryId`. The guest stores one inbox item for that identity and acknowledges only after saving it. |
-| **Lost acknowledgement** | A retry carries the same delivery identity. The guest acknowledges the existing item instead of saving another copy. The sender validates the matching receipt before recording completion. |
+| **Delivery** | Keep a stable `deliveryId`, privately stage the current contact version, seal its acknowledgement, then publish one inbox item. |
+| **Lost acknowledgement** | A lost preparation reply leaves the contact changeable and creates no visible copy. After sealing, publication retries reuse the same identity and cannot add a second inbox item. |
 
 The five-character confirmation code is a **lookup handle**, not the idempotency key. Creation returns booking identity and status; the desk exposes the code from the guest's persisted inbox. `GET /{code}` retrieves the existing booking.
 
 ## ASSUMPTIONS
 
-- A reservation identity represents one immutable booking/contact pair. A conflicting replay should be explicit, not silently overwrite it.
+- Creation replays are immutable; this extension changes contacts only through an explicit versioned update before acknowledgement.
 - The local guest is a cooperating receiver with durable deduplication. At-least-once transport produces one observable inbox item in this protocol; this is not exactly-once network delivery.
-- A valid, correlated acknowledgement completes delivery. A missing acknowledgement leaves recoverable work, not permission to create a new delivery identity.
+- A matching preparation acknowledgement seals the contact; a publication receipt completes delivery. Missing replies leave recoverable work, never a new delivery identity.
 - File storage has one owning API process. Asynchronous concurrency is supported; distributed ownership is outside this design.
 - Simulator availability is a demo signal, not a claim that a real person's online status can be detected.
 

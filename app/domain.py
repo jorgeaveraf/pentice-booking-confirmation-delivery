@@ -27,25 +27,37 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class BookingInput(StrictModel):
-    reservationId: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
+class ContactInput(StrictModel):
     guest: str = Field(min_length=3, max_length=254)
+    channel: Literal["EMAIL", "SMS"] = "EMAIL"
 
     @field_validator("guest", mode="before")
     @classmethod
     def contact(cls, value):
         if not isinstance(value, str):
-            raise ValueError("guest must be a synthetic email contact")
+            raise ValueError("guest must be a synthetic contact")
         value = value.strip().lower()
-        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
-            raise ValueError("guest must be an email-shaped synthetic contact")
         return value
+
+    @model_validator(mode="after")
+    def channel_contact(self):
+        if self.channel == "EMAIL":
+            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", self.guest):
+                raise ValueError("guest must be an email-shaped synthetic contact")
+        elif not re.fullmatch(r"\+[1-9][0-9]{7,14}", self.guest):
+            raise ValueError("guest must be an E.164 synthetic phone number")
+        return self
+
+
+class BookingInput(ContactInput):
+    reservationId: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 class BookingRecord(BookingInput):
     confirmationCode: str = Field(pattern=r"^[A-Z0-9]{5}$")
     deliveryId: str
-    status: Literal["PENDING", "ACKED"] = "PENDING"
+    contactVersion: int = Field(default=1, ge=1)
+    status: Literal["PENDING", "FINALIZING", "ACKED"] = "PENDING"
     attempts: int = Field(default=0, ge=0)
     createdAt: str
     acknowledgedAt: str | None = None
@@ -75,6 +87,7 @@ class BookingState(StrictModel):
 class Envelope(BookingInput):
     deliveryId: str = Field(min_length=1, max_length=80)
     confirmationCode: str = Field(pattern=r"^[A-Z0-9]{5}$")
+    contactVersion: int = Field(default=1, ge=1)
 
 
 class InboxItem(Envelope):
@@ -86,12 +99,16 @@ class GuestState(StrictModel):
     online: bool = True
     dropNextAck: bool = False
     inbox: dict[str, InboxItem] = Field(default_factory=dict)
+    staged: dict[str, Envelope] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def valid_ids(self):
         for key, item in self.inbox.items():
             if key != item.deliveryId:
                 raise ValueError("Invalid guest delivery identity")
+        for key, item in self.staged.items():
+            if key != item.deliveryId:
+                raise ValueError("Invalid staged delivery identity")
         return self
 
 
@@ -99,6 +116,7 @@ class Ack(StrictModel):
     deliveryId: str
     reservationId: str
     acknowledged: Literal[True]
+    contactVersion: int = Field(default=1, ge=1)
 
 
 class Conflict(Exception):
@@ -177,16 +195,25 @@ class Bookings:
                 "lastError",
                 "status",
                 "acknowledgedAt",
+                "guest",
+                "channel",
+                "contactVersion",
             }:
                 raise ValueError("Immutable booking fields cannot be patched")
             original = self.records[identity]
             record = BookingRecord.model_validate({**original, **changes}).model_dump()
-            if original["status"] == "ACKED" and record["status"] != "ACKED":
+            if original["status"] in {"FINALIZING", "ACKED"} and record["status"] == "PENDING":
                 raise ValueError("Acknowledged booking cannot become pending")
+            changed_contact = (record["guest"], record["channel"]) != (original["guest"], original["channel"])
+            expected_version = original["contactVersion"] + (1 if changed_contact else 0)
+            if record["contactVersion"] != expected_version:
+                raise ValueError("Invalid contact version transition")
+            if changed_contact and original["status"] != "PENDING":
+                raise ValueError("Sealed booking contact cannot change")
         else:
             raise ValueError("Unknown booking event")
         self.records[identity] = record
-        if record["status"] == "PENDING":
+        if record["status"] in {"PENDING", "FINALIZING"}:
             self.pending.add(record["deliveryId"])
         else:
             self.pending.discard(record["deliveryId"])
@@ -199,7 +226,7 @@ class Bookings:
             self.store.check_health()
             existing = self.records.get(request.reservationId)
             if existing:
-                if existing["guest"] != request.guest:
+                if existing["guest"] != request.guest or existing["channel"] != request.channel:
                     raise Conflict("reservationId already belongs to a different booking payload")
                 return existing.copy(), False
             for _ in range(1000):
@@ -250,7 +277,7 @@ class Bookings:
         async with self._lock(identity):
             self.store.check_health()
             record = self.records[identity]
-            if record["status"] != "PENDING":
+            if record["status"] not in {"PENDING", "FINALIZING"}:
                 return None
             await commit(
                 self.store,
@@ -262,13 +289,61 @@ class Bookings:
             )
             return self.records[identity].copy()
 
+    async def update_contact(self, reservation_id, guest, channel, expected_version):
+        request = ContactInput(guest=guest, channel=channel)
+        async with self._lock(reservation_id):
+            self.store.check_health()
+            record = self.records.get(reservation_id)
+            if record is None:
+                raise Conflict("Unknown reservation")
+            if (record["guest"], record["channel"]) == (request.guest, request.channel):
+                return record.copy()
+            if record["status"] != "PENDING":
+                raise Conflict("Contact is sealed for this delivery")
+            if type(expected_version) is not int or expected_version != record["contactVersion"]:
+                raise Conflict("Contact version is stale")
+            await commit(self.store, {
+                "op": "patch", "reservationId": reservation_id,
+                "changes": {"guest": request.guest, "channel": request.channel,
+                            "contactVersion": record["contactVersion"] + 1,
+                            "nextAttemptAt": 0, "lastError": None},
+            })
+            return self.records[reservation_id].copy()
+
+    async def authorize(self, ack: Ack):
+        async with self._lock(ack.reservationId):
+            self.store.check_health()
+            record = self.records.get(ack.reservationId)
+            if record is None or record["deliveryId"] != ack.deliveryId:
+                raise Conflict("Acknowledgement does not match a known delivery")
+            if record["contactVersion"] != ack.contactVersion:
+                raise Conflict("Acknowledgement contact version is stale")
+            if record["status"] == "PENDING":
+                await commit(self.store, {
+                    "op": "patch", "reservationId": ack.reservationId,
+                    "changes": {"status": "FINALIZING", "acknowledgedAt": now(),
+                                "lastError": None, "nextAttemptAt": 0},
+                })
+            elif record["status"] not in {"FINALIZING", "ACKED"}:
+                raise Conflict("Delivery cannot be authorized")
+            return self.records[ack.reservationId].copy()
+
     async def acknowledge(self, ack: Ack):
         async with self._lock(ack.reservationId):
             self.store.check_health()
             record = self.records.get(ack.reservationId)
             if record is None or record["deliveryId"] != ack.deliveryId:
                 raise Conflict("Acknowledgement does not match a known delivery")
-            if record["status"] != "ACKED":
+            if record["contactVersion"] != ack.contactVersion:
+                raise Conflict("Acknowledgement contact version is stale")
+            if record["status"] == "PENDING":
+                # Retain the legacy direct receipt behavior for existing local callers.
+                await commit(self.store, {
+                    "op": "patch", "reservationId": ack.reservationId,
+                    "changes": {"status": "ACKED", "acknowledgedAt": now(),
+                                "lastError": None, "nextAttemptAt": 0},
+                })
+            elif record["status"] == "FINALIZING":
                 await commit(
                     self.store,
                     {
@@ -291,7 +366,7 @@ class Bookings:
         async with self._lock(identity):
             self.store.check_health()
             record = self.records[identity]
-            if record["status"] == "PENDING" and record["lastError"] != message:
+            if record["status"] in {"PENDING", "FINALIZING"} and record["lastError"] != message:
                 await commit(
                     self.store,
                     {"op": "patch", "reservationId": identity, "changes": {"lastError": message}},
@@ -301,6 +376,7 @@ class Bookings:
 class Guest:
     def __init__(self, path):
         self.inbox = {}
+        self.staged = {}
         self.order = []
         self.online = True
         self.drop_next_ack = False
@@ -334,6 +410,34 @@ class Guest:
                 raise ValueError("Duplicate inbox identity in journal")
             self.inbox[identity] = record
             self.order.append(identity)
+        elif operation == "stage":
+            envelope = Envelope.model_validate(event["envelope"]).model_dump()
+            identity = envelope["deliveryId"]
+            published = self.inbox.get(identity)
+            if published:
+                published_envelope = {key: published[key] for key in Envelope.model_fields}
+                if published_envelope != envelope:
+                    raise ValueError("Cannot stage a different envelope after publication")
+                raise ValueError("Published delivery cannot be staged again")
+            existing = self.staged.get(identity)
+            if existing:
+                if envelope["contactVersion"] < existing["contactVersion"]:
+                    raise ValueError("Stale staged contact version")
+                if envelope["contactVersion"] == existing["contactVersion"] and envelope != existing:
+                    raise ValueError("Staged delivery version reused with different content")
+            self.staged[identity] = envelope
+        elif operation == "publish":
+            record = InboxItem.model_validate(event["record"]).model_dump()
+            identity = record["deliveryId"]
+            existing = self.inbox.get(identity)
+            if existing:
+                if ({key: existing[key] for key in Envelope.model_fields}
+                        != {key: record[key] for key in Envelope.model_fields}):
+                    raise ValueError("Published delivery identity reused with different content")
+            else:
+                self.inbox[identity] = record
+                self.order.append(identity)
+            self.staged.pop(identity, None)
         elif operation == "control":
             changes = event["changes"]
             if set(changes) - {"online", "dropNextAck"} or any(
@@ -381,4 +485,57 @@ class Guest:
                 deliveryId=envelope.deliveryId,
                 reservationId=envelope.reservationId,
                 acknowledged=True,
+                contactVersion=envelope.contactVersion,
             )
+
+    async def prepare(self, envelope: Envelope):
+        """Persist a private stage; no guest-visible inbox item is created here."""
+        async with self.locks[hash(envelope.deliveryId) % len(self.locks)]:
+            self.store.check_health()
+            async with self.controls:
+                if not self.online:
+                    raise Offline()
+                drop = self.drop_next_ack
+                if drop:
+                    await commit(self.store, {"op": "control", "changes": {"dropNextAck": False}})
+            incoming = envelope.model_dump()
+            published = self.inbox.get(envelope.deliveryId)
+            if published:
+                published_envelope = {key: published[key] for key in Envelope.model_fields}
+                if published_envelope != incoming:
+                    raise Conflict("Published delivery identity reused with different content")
+                if drop:
+                    raise LostAck()
+                return Ack(deliveryId=envelope.deliveryId, reservationId=envelope.reservationId,
+                           acknowledged=True, contactVersion=envelope.contactVersion)
+            existing = self.staged.get(envelope.deliveryId)
+            if existing:
+                if envelope.contactVersion < existing["contactVersion"]:
+                    raise Conflict("Stale contact version")
+                if envelope.contactVersion == existing["contactVersion"] and incoming != existing:
+                    raise Conflict("Delivery version reused with different content")
+            if not existing or envelope.contactVersion > existing["contactVersion"]:
+                await commit(self.store, {"op": "stage", "envelope": incoming})
+            if drop:
+                raise LostAck()
+            return Ack(deliveryId=envelope.deliveryId, reservationId=envelope.reservationId,
+                       acknowledged=True, contactVersion=envelope.contactVersion)
+
+    async def publish(self, envelope: Envelope):
+        """Publish only the exact current stage and make duplicate replays idempotent."""
+        async with self.locks[hash(envelope.deliveryId) % len(self.locks)]:
+            self.store.check_health()
+            incoming = envelope.model_dump()
+            existing = self.inbox.get(envelope.deliveryId)
+            if existing:
+                if {key: existing[key] for key in Envelope.model_fields} != incoming:
+                    raise Conflict("Published delivery identity reused with different content")
+                return existing.copy()
+            staged = self.staged.get(envelope.deliveryId)
+            if staged is None:
+                raise Conflict("Delivery has not been staged")
+            if staged != incoming:
+                raise Conflict("Delivery does not match current staged version")
+            record = InboxItem(**incoming, receivedAt=now()).model_dump()
+            await commit(self.store, {"op": "publish", "record": record})
+            return self.inbox[envelope.deliveryId].copy()

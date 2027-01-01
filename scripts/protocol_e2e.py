@@ -49,8 +49,9 @@ with httpx.Client(base_url=BASE, timeout=5, trust_env=False) as client:
         original = booking(current)
         assert original["status"] == "PENDING" and original["attempts"] == 0
         client.patch("/demo/guest", json={"online": True, "dropNextAck": True}).raise_for_status()
-        current = wait(client, lambda s: len(s["guest"]["inbox"]) == 1)
+        current = wait(client, lambda s: s["guest"]["prepared"] == 1)
         assert booking(current)["status"] == "PENDING"
+        assert not current["guest"]["inbox"]
         assert booking(current)["attempts"] > original["attempts"]
     elif phase == "finish":
         current = wait(client, lambda s: booking(s)["status"] == "ACKED")

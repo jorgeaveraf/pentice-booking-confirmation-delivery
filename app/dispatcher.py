@@ -4,7 +4,7 @@ import time
 
 import httpx
 
-from app.domain import Ack, Envelope, retry_delay
+from app.domain import Ack, Conflict, Envelope, retry_delay
 
 log = logging.getLogger(__name__)
 
@@ -126,12 +126,34 @@ class Dispatcher:
             return
         envelope = Envelope(**{key: record[key] for key in Envelope.model_fields})
         try:
-            response = await self.client.post("/internal/guest/deliver", json=envelope.model_dump())
+            if record["status"] == "PENDING":
+                response = await self.client.post(
+                    "/internal/guest/prepare", json=envelope.model_dump()
+                )
+                response.raise_for_status()
+                ack = Ack.model_validate(response.json())
+                if (
+                    ack.deliveryId != identity
+                    or ack.reservationId != record["reservationId"]
+                    or ack.contactVersion != record["contactVersion"]
+                ):
+                    raise ValueError("Mismatched acknowledgement")
+                record = await self.bookings.authorize(ack)
+                envelope = Envelope(**{key: record[key] for key in Envelope.model_fields})
+            response = await self.client.post("/internal/guest/publish", json=envelope.model_dump())
             response.raise_for_status()
-            ack = Ack.model_validate(response.json())
-            if ack.deliveryId != identity or ack.reservationId != record["reservationId"]:
-                raise ValueError("Mismatched acknowledgement")
-            await self.bookings.acknowledge(ack)
+            receipt = Ack.model_validate(response.json())
+            if (
+                receipt.deliveryId != identity
+                or receipt.reservationId != record["reservationId"]
+                or receipt.contactVersion != record["contactVersion"]
+            ):
+                raise ValueError("Mismatched publication receipt")
+            await self.bookings.acknowledge(receipt)
+        except Conflict:
+            # An accepted contact edit superseded the in-flight preparation.
+            # Re-resolve the target; never replay the captured old envelope.
+            self.enqueue(identity)
         except (httpx.HTTPError, ValueError) as error:
             message = "Guest unavailable or acknowledgement lost"
             if isinstance(error, ValueError):

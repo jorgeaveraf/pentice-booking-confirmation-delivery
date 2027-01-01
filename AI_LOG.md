@@ -67,3 +67,7 @@ Voice made it practical to give rich context and challenge assumptions in quick 
 The value is not the volume of generated code. It is the combination of **clear direction, proactive execution, measured verification and a human willingness to reject a weak result**. That is the working method this repository demonstrates.
 
 Verification includes 54 unit/integration tests and separate Docker restart and Chromium workflows. Scale evidence and its resource limits are in [SCALING.md](docs/SCALING.md); time accounting is in [TIMELOG.md](TIMELOG.md). These are local simulator results, not a production service or an independent usability certification.
+
+## Second-stage extension
+
+After I recorded the two walkthrough parts, Panky implemented the separate change-1 assignment and drafted the code review and one-page system design. The agent proposed private preparation plus a version-fenced acknowledgement before visible publication, because redirecting an already-sent message after a lost receipt cannot honestly guarantee an old contact saw nothing. Implementation and tests cover contact/channel changes, stale in-flight acknowledgements, publication replay and recovery. A separate domain reviewer checked the cross-component concurrency rules. Provider guidance was checked against official Guesty/Stripe and OWASP documentation for the written review/design. All email/SMS traffic remains synthetic. The original 200k results were not rerun or relabeled as extension performance results.
